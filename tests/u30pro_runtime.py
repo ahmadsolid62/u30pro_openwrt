@@ -63,8 +63,8 @@ class Runtime(unittest.TestCase):
         self.assertLess(factory.index('u30pro-wifi-sdio'),factory.index('u30pro-factory-wifi'))
 
     def test_vendor_uses_prepared_nodes_verified_disk_and_android_slot(self):
-        for slot in ('a', 'b'):
-            with self.subTest(slot=slot), tempfile.TemporaryDirectory() as folder:
+        for slot, policy in ((slot, policy) for slot in ('a', 'b') for policy in ('', 'on', 'off', 'dry')):
+            with self.subTest(slot=slot, policy=policy), tempfile.TemporaryDirectory() as folder:
                 root = Path(folder)
                 (root/'slot').write_text(slot+'\n')
                 for name in ('nr_runtimenv1','nr_runtimenv2'):
@@ -83,20 +83,24 @@ class Runtime(unittest.TestCase):
                 text = text.replace('/opt/mu300/lib/storage.sh',str(root/'storage'))
                 text = text.replace('/dev/block/by-name/',str(root)+'/').replace('[ -b ', '[ -f ')
                 script='''populate() { echo POPULATE; }
-uci() { echo off; }
+uci() { printf '%s\\n' "$NV_POLICY"; }
 mkdir() { :; }
 procd_open_instance() { echo "INSTANCE $*"; }
 procd_close_instance() { :; }
 procd_set_param() { echo "PARAM $*"; }
 logger() { echo "ERROR $*"; }
 '''+text+'\nstart_service\n'
-                result = subprocess.run(['sh','-c',script],capture_output=True,text=True,check=True)
+                env = dict(os.environ, NV_POLICY=policy)
+                result = subprocess.run(['sh','-c',script],env=env,capture_output=True,text=True,check=True)
                 self.assertLess(result.stdout.index('POPULATE'),result.stdout.index('INSTANCE nv'))
-                self.assertIn('--writeback=off',result.stdout)
+                self.assertIn('--writeback='+(policy or 'on'),result.stdout)
                 self.assertIn('--slot _'+slot,result.stdout)
                 self.assertEqual(result.stdout.count('INSTANCE '),3)
+                invalid = subprocess.run(['sh','-c',script],env={**env, 'NV_POLICY':'invalid'},capture_output=True,text=True)
+                self.assertNotEqual(invalid.returncode,0)
+                self.assertNotIn('INSTANCE ',invalid.stdout)
                 (root/'storage').write_text('mu300_storage_disk() { echo mmcblk0; }\nmu300_storage_parent() { echo sda; }\n')
-                result = subprocess.run(['sh','-c',script],capture_output=True,text=True)
+                result = subprocess.run(['sh','-c',script],env=env,capture_output=True,text=True)
                 self.assertNotEqual(result.returncode,0)
                 self.assertNotIn('INSTANCE ',result.stdout)
 

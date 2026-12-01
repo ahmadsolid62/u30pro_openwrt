@@ -28,7 +28,9 @@ start_service() {
         logger -t u30pro 'Cannot restore SIM sources before CP startup'; return 1;
     }
     wb=$(uci -q get u30pro_native_control.nvsync.writeback)
-    case $wb in on|dry|off) ;; '') wb=off ;; *) logger -t u30pro 'Invalid NV notification writeback policy'; return 1 ;; esac
+    # Persist CP runtime NV by default, as the stock diskserver does. Keep an
+    # explicit user override; the native owner validates and verifies both copies.
+    case $wb in on|dry|off) ;; '') wb=on ;; *) logger -t u30pro 'Invalid NV notification writeback policy'; return 1 ;; esac
     mkdir -p /run/u30pro-nvwb
     procd_open_instance nv
     procd_set_param command /usr/sbin/u30pro-nvsyncd --writeback="$wb" --out-dir /run/u30pro-nvwb --runtimenv1 /dev/block/by-name/nr_runtimenv1 --runtimenv2 /dev/block/by-name/nr_runtimenv2

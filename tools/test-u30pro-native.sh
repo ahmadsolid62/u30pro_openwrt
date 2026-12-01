@@ -8,6 +8,7 @@ testdir=$(mktemp -d "${TMPDIR:?runner supplies owned temporary storage}/u30pro-n
 trap 'rm -rf -- "$testdir"' EXIT HUP INT TERM
 python3 "$top/tools/u30pro-build.py" check --sources-only
 python3 "$top/tests/u30pro_port.py"
+python3 "$top/tests/test_pro_nv_writeback.py"
 python3 "$top/tests/u30pro_sdio_clock.py"
 python3 "$top/tests/u30pro_sdio_pipeline.py"
 python3 "$top/tests/u30pro_sdio_recovery.py"
