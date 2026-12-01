@@ -135,6 +135,7 @@ docker run --rm --platform linux/arm64 \
   -v "$TOP/rootfs/overlay/opt/mu300":/in/opt-mu300:ro -v "$TOP/rootfs/overlay/usr/share/ucode/mu300":/in/ucode-mu300:ro -v "$TOP/openwrt/overlay":/in/overlay:ro \
   -v "$TOP/tools/stage-flow-offload.py":/in/stage-flow-offload.py:ro \
   -v "$TOP/tools/stage-ntp.py":/in/stage-ntp.py:ro \
+  -v "$TOP/tools/stage-package-manager.py":/in/stage-package-manager.py:ro \
   -v "$TOP/openwrt/patches/wifi-scripts-no-dfs.patch":/in/wifi-scripts-no-dfs.patch:ro \
   -v "$TOP/openwrt/patches/wifi-scripts-chanlist-band.patch":/in/wifi-scripts-chanlist-band.patch:ro \
   -v "$TOP/boot/module-order.txt":/in/module-order.txt:ro -v "$IN/out/modules":/in/modules:ro \
@@ -365,6 +366,7 @@ cp /in/stock-upgrade-policy $R/usr/libexec/unisoc-modem/disable-stock-upgrade
 chmod 0755 $R/usr/libexec/unisoc-modem/disable-stock-upgrade
 ucode $R/usr/libexec/unisoc-modem/disable-stock-upgrade $R
 python3 /in/ota-source/installer/stage-ota.py --root $R
+python3 /in/stage-package-manager.py --root $R
 cd $R && tar -czf /out/$OUT .
 ls -la /out/$OUT'
 # Remove optional VPN helpers and reject accidentally inherited VPN packages.

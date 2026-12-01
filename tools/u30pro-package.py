@@ -492,6 +492,7 @@ def finish():
     applied=json.loads(patched.read_text()) if patched.is_file() else {}
     # Migrate the previous fixed-SIPA patch through the reviewed source transform.
     runpy.run_path(str(TOP/'tools/stage-flow-offload.py'))['stage'](ROOT)
+    runpy.run_path(str(TOP/'tools/stage-package-manager.py'))['stage'](ROOT)
     if applied.pop('fw4-sipa-offload.patch', None) is not None:
         patched.write_text(json.dumps(applied,indent=2)+'\n')
     runpy.run_path(str(TOP/'tools/stage-wifi-patches.py'))['stage'](ROOT,TOP/'openwrt/patches',patched)
