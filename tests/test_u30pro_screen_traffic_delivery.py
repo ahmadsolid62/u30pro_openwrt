@@ -32,6 +32,7 @@ for name in ('power_supply','extcon'):
     path='etc/hotplug.d/'+name+'/90-unisoc-wifi-sleep'
     SOURCES[path]='openwrt/luci-app-mu300/root/'+path
 SAVED = {
+    'etc/u30pro/game-scores.kv': b'2048=1024\nsnake=42\n',
     'etc/config/u30pro_native_control': b"config display 'display'\n option theme '2'\n option lock '1'\n",
     'etc/config/unisoc_modem': b"config modem 'main'\n option data_sim '1'\n",
     'etc/config/wireless': b"config wifi-iface 'user_ap'\n option ssid 'My AP'\n",
