@@ -8,6 +8,7 @@ import subprocess
 import sys
 import shutil
 import runpy
+import tempfile
 
 TOP=Path(__file__).resolve().parents[1]
 _, WORK, LAYOUT=runpy.run_path(str(TOP/'tools/build-settings.py'))['settings']()
@@ -43,14 +44,19 @@ def kernel_checks():
     assert json.loads((ROOT/'usr/share/mu300/kernel-abi.json').read_text())==abi, 'External-module ABI receipt is stale or missing'
     module_root=ROOT/'lib/modules'/report['version']
     count=0
-    for name in (objects/'modules.order').read_text().splitlines():
-        if name.endswith('.o'):name=name[:-2]+'.ko'
-        if '..' in Path(name).parts or Path(name).is_absolute():
-            raise ValueError('Unsafe kernel module receipt: '+name)
-        installed=module_root/Path(name).name
-        assert installed.is_file() and package['digest'](installed)==package['digest'](objects/name), \
-            'Prepared kernel module differs from the current build: '+name
-        count+=1
+    capabilities=runpy.run_path(str(TOP/'tools/u30pro-kernel-capabilities.py'))
+    with tempfile.TemporaryDirectory(prefix='pro-module-delivery-') as temporary:
+        expected=Path(temporary)/'module.ko'
+        for name in (objects/'modules.order').read_text().splitlines():
+            if name.endswith('.o'):name=name[:-2]+'.ko'
+            if '..' in Path(name).parts or Path(name).is_absolute():
+                raise ValueError('Unsafe kernel module receipt: '+name)
+            installed=module_root/Path(name).name
+            subprocess.run(['llvm-strip','--strip-debug','-o',str(expected),str(objects/name)],check=True)
+            assert installed.is_file() and package['digest'](installed)==package['digest'](expected), \
+                'Prepared kernel module differs from the current build: '+name
+            capabilities['check_elf'](installed,module=True)
+            count+=1
     print(f'Matched Image/config/source receipt and {count} installed modules')
 
 

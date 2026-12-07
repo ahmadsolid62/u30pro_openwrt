@@ -39,12 +39,16 @@ if name=='uci':
  elif a[:2]==['-q','set']:
   k,v=a[2].split('=',1);s[k.split('.')[-1]]=int(v);save()
  elif a[:2]==['-q','delete']:s.pop(a[2].split('.')[-1],None);save()
-elif name=='ubus':print(json.dumps(dict(up=s['up'],pending=False,autostart=s['autostart'])))
+elif name=='ubus':
+ if 'notify_proto' in a:
+  assert json.loads(a[-1])=={'action':5,'available':True}
+  log('available true');s['available']=True;save();print('{}')
+ else:print(json.dumps(dict(up=s['up'],pending=False,autostart=s['autostart'],available=s.get('available',True))))
 elif name=='jsonfilter':
  try:print(str(json.load(sys.stdin)[a[-1][2:]]).lower())
  except Exception:sys.exit(1)
 elif name in ('ifdown','ifup'):
- log(name);s['up']=name=='ifup';save()
+ log(name);s['autostart']=name=='ifup';s['up']=name=='ifup' and s.get('available',True);save()
 elif name=='mu300-device':print(os.environ.get('TEST_MODEL','v50'))
 elif name=='mu300-radio-allowed':sys.exit(0 if s['radio'][int(a[0])] else 1)
 elif name=='sleep':log('sleep '+a[0])

@@ -37,20 +37,31 @@ class PublicInputs(unittest.TestCase):
             self.assertEqual(build['installer_paths']({'installer_artifacts':self.root/'unused'}),roots)
             for path in roots.values():path.mkdir()
             lpac=self.root/'lpac';lpac.mkdir()
+            wifi=self.root/'wifi';wifi.mkdir()
+            bluetooth=self.root/'bluetooth';bluetooth.mkdir()
             inspect=mock.Mock()
+            wifi_inspect=mock.Mock()
+            bluetooth_check=mock.Mock()
             original=runpy.run_path
 
             def load(path,*args,**kwargs):
                 if Path(path)==TOP/'openwrt/lpac-state.py':
                     return {'inspect':inspect}
+                if Path(path)==TOP/'openwrt/wifi-sae-state.py':
+                    return {'inspect':wifi_inspect}
+                if Path(path)==TOP/'tools/ble-decoder/build.py':
+                    return {'check':bluetooth_check}
                 return original(path,*args,**kwargs)
 
             # The unused default must not reject otherwise selected inputs.
             with mock.patch.object(runpy,'run_path',side_effect=load), \
                     self.assertRaisesRegex(FileNotFoundError,'Makefile'):
                 build['check_inputs']({'installer_artifacts':self.root/'unused',
-                                      'kernel_source':self.root,'lpac_apks':lpac})
+                                      'kernel_source':self.root,'lpac_apks':lpac,
+                                      'wifi_apks':wifi,'bluetooth_decoder':bluetooth})
             inspect.assert_called_once_with(lpac)
+            wifi_inspect.assert_called_once_with(wifi)
+            bluetooth_check.assert_called_once_with(bluetooth)
 
     def test_missing_explicit_native_input_cannot_use_an_available_default(self):
         build=runpy.run_path(str(TOP/'tools/u30pro-build.py'))

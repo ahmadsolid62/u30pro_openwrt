@@ -20,7 +20,7 @@ NATIVE = PROFILE / 'native'
 PIN = 'df3b44fce648105aa785204571f8ad6317a95959'
 FRAGMENTS = ('native-wifi', 'native-display', 'native-thermal', 'native-router',
              'native-idle', 'native-cpufreq', 'native-router2', 'native-kmods',
-             'native-containers', 'native-bluetooth')
+             'native-containers', 'native-bluetooth', 'native-capabilities')
 REQUIRED = (
     'CONFIG_UNISOC_AIC8800=m', 'CONFIG_UNISOC_NV3002C_PANEL=y',
     'CONFIG_UNISOC_TLSC_TOUCH=y', 'CONFIG_U30PRO_SPRD_CPUFREQ_V2=m',

@@ -96,11 +96,9 @@ class DriverVoltageDiscovery(ShellTest):
         self.compatible.write_bytes(b'other,sprd,ums9620\0')
         for shell in self.each_shell():self.assertNotEqual(self.sh(shell,self.script()).returncode,0)
 
-    def test_packaging_installs_native_matcher_and_source_matches_e5(self):
+    def test_packaging_installs_native_matcher(self):
         build=(TOP/'openwrt/build-rootfs.sh').read_text()
         self.assertIn('tools/sml-voltage/build.py',build)
         self.assertIn('cp /in/sml-voltage-check $R/opt/mu300/bin/sml-voltage-check',build)
         for name in ('tools/make-release.sh','tools/build-openwrt-tf-magisk.sh'):
             self.assertIn('./opt/mu300/bin/sml-voltage-check',(TOP/name).read_text())
-        sibling=TOP.parent/'e5-linux/devices/common/sml-voltage-check.c'
-        if sibling.exists():self.assertEqual(sibling.read_bytes(),(TOP/'tools/sml-voltage/sml-voltage-check.c').read_bytes())

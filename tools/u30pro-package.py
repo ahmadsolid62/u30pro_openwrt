@@ -71,6 +71,7 @@ def verified_kernel():
             digest(KERNEL/'.config') != report['config_sha256'] or
             current != report.get('source_overlay')):
         raise ValueError('Kernel/Image/config/source receipt mismatch; rebuild current native drivers')
+    runpy.run_path(str(TOP/'tools/u30pro-kernel-capabilities.py'))['check_objects'](KERNEL)
     return report
 
 
@@ -324,6 +325,10 @@ def sources(refresh=False):
         if metadata.split()[0] != report['version']:
             raise ValueError('Kernel module vermagic mismatch: '+name)
         shutil.copyfile(KERNEL / name, module_root / Path(name).name)
+    # Preserve compiler DWARF in the object cache for split-BTF regeneration.
+    # Only delivered copies are stripped; BTF and loader metadata remain intact.
+    subprocess.run(['llvm-strip', '--strip-debug',
+                    *[str(module_root/name) for name in sorted(seen)]],check=True)
     for name in ('modules.builtin', 'modules.builtin.modinfo'):
         shutil.copyfile(KERNEL / name, module_root / name)
     (module_root/'modules.order').write_text(''.join(name+'\n' for name in sorted(seen)))
@@ -452,7 +457,7 @@ def finish():
         'mu300-atd','mu300-smsd','mu300-network-recovery','mu300-accounts','mu300-user-packages','ttyd',
         'mu300-ndp','mu300-charge','u30pro-charge-mode','u30pro-battlog','u30pro-panel','mu300-post','unisoc-modem-ui',
         'unisoc-cpu','unisoc-cpu-cores','unisoc-network-performance','unisoc-sms-forward',
-        'unisoc-traffic','unisoc-ttl','u30pro-nfc','unisoc-ra-renew',
+        'unisoc-traffic','unisoc-wifi-sleep','unisoc-ttl','u30pro-nfc','unisoc-ra-renew',
         'dbus','bluetoothd','unisoc-bluetooth')
     rc = ROOT/'etc/rc.d'; rc.mkdir(exist_ok=True)
     if MODEL['id']=='f50pro':
@@ -464,7 +469,7 @@ def finish():
     if not MODEL['screen'] or not MODEL['battery']:
         disabled=set()
         if not MODEL['screen']: disabled.add('u30pro-panel')
-        if not MODEL['battery']: disabled.update(('u30pro-battlog','mu300-charge','u30pro-charge-mode'))
+        if not MODEL['battery']: disabled.update(('u30pro-battlog','mu300-charge','u30pro-charge-mode','unisoc-wifi-sleep'))
         selected=tuple(name for name in selected if name not in disabled)
         for service in disabled:
             for link in rc.glob('[SK][0-9][0-9]'+service):

@@ -58,7 +58,7 @@ def main():
     required = ('docker', 'git', 'make', 'gcc', 'cmake', 'clang', 'ld.lld',
                 'llvm-ar', 'llvm-nm', 'llvm-objcopy', 'llvm-objdump', 'llvm-readelf',
                 'llvm-size', 'llvm-strip', 'zstd', 'xz', 'lz4', 'patch', 'cpio',
-                'openssl', 'depmod', 'readelf', 'aarch64-linux-gnu-g++', 'aarch64-linux-gnu-strip')
+                'openssl', 'depmod', 'readelf', 'pahole', 'aarch64-linux-gnu-g++', 'aarch64-linux-gnu-strip')
     missing = [name for name in required if shutil.which(name) is None]
     if missing:
         raise ValueError('Install the documented Linux build dependencies: '+', '.join(missing))

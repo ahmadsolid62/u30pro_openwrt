@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Reproducible build entry; no flashing or device operations."""
 from pathlib import Path
+import runpy,sys
 import argparse,subprocess,os,datetime,json,hashlib
 ap=argparse.ArgumentParser();ap.add_argument('--profile',choices=['hardware','hardware-singlecpu','hardware-stock-mm','hardware-native-buses','hardware-native-i2c','hardware-native-i2c-fwdiag','hardware-native-kexec-fwdiag','hardware-native-kexec-linkdiag','hardware-native-kexec-i2cdiag','hardware-native-kexec-charger','hardware-native-kexec-adc','hardware-native-kexec-fgu','hardware-native-kexec-modem','hardware-early-ramcon','hardware-timed-reset','qemu','qemu-kunit','qemu-watchdog-test'],default='hardware');ap.add_argument('--out',required=True);ap.add_argument('--jobs',type=int,default=os.cpu_count());ap.add_argument('--reset-stage',type=int,choices=range(1,11),default=1);ap.add_argument('--configure-only',action='store_true');ap.add_argument('--extra-config',action='append',default=[],help='additional kconfig fragment (path)');ap.add_argument('--require',action='append',default=[],help='CONFIG_X=y that must survive olddefconfig');a=ap.parse_args()
 PORT=Path(__file__).resolve().parent;BASE=Path(os.environ['U30PRO_WORKSPACE']).resolve();TREE=Path(os.environ['U30PRO_KERNEL_SOURCE']).resolve();OUT=Path(os.environ['U30PRO_KERNEL_OBJECTS']).resolve();assert TREE.is_relative_to(BASE) and OUT.is_relative_to(BASE) and OUT!=BASE and OUT!=TREE and a.out==OUT.name;assert 1<=a.jobs<=256
@@ -13,11 +14,12 @@ OUT.mkdir(exist_ok=True)
 # RUSTC: Kconfig records the version of a rustc found in PATH (CONFIG_RUSTC_VERSION and friends; the build host has Rust for zwrt-datad),
 # which also changes the Image through IKCONFIG; this kernel has no Rust code, so it never sees one
 NORUST='RUSTC=u30pro-no-rustc'
-make=['make','ARCH=arm64','LLVM=1','USERLDFLAGS=-nostdlib',NORUST,'O='+str(OUT)]
+PAHOLE='PAHOLE='+sys.executable+' '+str(PORT.parents[4]/'tools/u30pro-pahole.py')
+make=['make','ARCH=arm64','LLVM=1','USERLDFLAGS=-nostdlib',NORUST,PAHOLE,'O='+str(OUT)]
 # Resolve from a clean baseline every time; do not inherit hidden options from an older profile.
 CONFIG_DIR=OUT.with_name(OUT.name+'-config')
 CONFIG_DIR.mkdir(exist_ok=True)
-cmake=['make','ARCH=arm64','LLVM=1','USERLDFLAGS=-nostdlib',NORUST,'O='+str(CONFIG_DIR)]
+cmake=['make','ARCH=arm64','LLVM=1','USERLDFLAGS=-nostdlib',NORUST,PAHOLE,'O='+str(CONFIG_DIR)]
 subprocess.run(cmake+['allnoconfig'],cwd=TREE,env=env,check=True)
 fragments=[PORT/'minimal.config']+([PORT/'qemu.config'] if a.profile in ['qemu','qemu-kunit','qemu-watchdog-test'] else [])+([PORT/'kunit.config'] if a.profile=='qemu-kunit' else [])+([PORT/'watchdog-test.config'] if a.profile=='qemu-watchdog-test' else [])
 if a.profile=='hardware-singlecpu':fragments.append(PORT/'singlecpu.config')
@@ -60,7 +62,7 @@ if a.profile=='hardware-timed-reset':required+=['CONFIG_U30PRO_TIMED_RESET=y','C
 else:assert 'CONFIG_U30PRO_TIMED_RESET=y' not in cfg
 if a.profile in ['hardware-native-kexec-fwdiag','hardware-native-kexec-linkdiag','hardware-native-kexec-i2cdiag','hardware-native-kexec-charger','hardware-native-kexec-adc','hardware-native-kexec-fgu','hardware-native-kexec-modem']:
  required+=['CONFIG_SUSPEND=y','CONFIG_PM_SLEEP_SMP=y','CONFIG_KEXEC=y','CONFIG_KEXEC_CORE=y','CONFIG_PROC_KCORE=y','CONFIG_VMCORE_INFO=y','CONFIG_U30PRO_KEXEC_BASE=y','CONFIG_WATCHDOG_NOWAYOUT=y']
- assert 'CONFIG_KVM=y' not in cfg and 'CONFIG_KEXEC_FILE=y' not in cfg and 'CONFIG_CRASH_DUMP=y' not in cfg
+ assert 'CONFIG_KEXEC_FILE=y' not in cfg and 'CONFIG_CRASH_DUMP=y' not in cfg
 if a.profile in ['hardware-native-kexec-linkdiag','hardware-native-kexec-i2cdiag']:required.append('CONFIG_U30PRO_CHARGER_LINK_DIAGNOSTIC=y')
 else:assert 'CONFIG_U30PRO_CHARGER_LINK_DIAGNOSTIC=y' not in cfg
 if a.profile=='hardware-native-kexec-i2cdiag':
@@ -78,6 +80,9 @@ if a.profile=='hardware-native-kexec-modem':required += ['CONFIG_UNISOC_MODEM=y'
 else:assert 'CONFIG_UNISOC_MODEM=y' not in cfg
 required+=a.require
 for setting in required:assert setting in cfg,'Required option dropped: '+setting
+capabilities = (runpy.run_path(str(PORT.parents[4]/'tools/u30pro-kernel-capabilities.py'))
+                if any(p.name == 'native-capabilities.config' for p in fragments) else None)
+if capabilities:capabilities['check_config'](OUT/'.config')
 assert 'CONFIG_UNISOC_PD_TCPM_FAKE=y' not in cfg and 'CONFIG_UNISOC_PD_TCPM_FAKE=m' not in cfg
 if a.profile in ['qemu-kunit','qemu-watchdog-test']:assert 'CONFIG_U30PRO_SDHCI_TRIAL_KUNIT_TEST=y' in cfg
 if a.profile=='qemu-kunit':assert 'CONFIG_REGMAP_MMIO_SETCLR_KUNIT_TEST=y' in cfg
@@ -85,6 +90,10 @@ elif a.profile=='qemu-watchdog-test':assert 'CONFIG_U30PRO_WATCHDOG_TEST=y' in c
 else:assert 'CONFIG_KUNIT=y' not in cfg and 'CONFIG_KUNIT=m' not in cfg
 if a.configure_only:print('configured only: '+str(OUT/'.config'));raise SystemExit(0)
 subprocess.run(make+['-j'+str(a.jobs),'Image','modules'],cwd=TREE,env=env,check=True)
+if capabilities:
+ # Keep module DWARF: Kbuild regenerates split BTF when vmlinux changes.
+ # Strip the delivery copies in the package stage, never the incremental cache.
+ capabilities['check_objects'](OUT)
 h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 report={'version':(OUT/'include/config/kernel.release').read_text().strip(),'profile':a.profile,'diagnostic_prevents_normal_boot':a.profile=='hardware-timed-reset','diagnostic_dependency_relaxation':a.profile in ['hardware-native-i2c-fwdiag','hardware-native-kexec-fwdiag'],'reset_stage':a.reset_stage if a.profile=='hardware-timed-reset' else None,'timed_reset_selector_kind':'volatile-readonly-u32pair-ms' if a.profile=='hardware-timed-reset' else None,'config_sha256':h(OUT/'.config'),'image_sha256':h(OUT/'arch/arm64/boot/Image'),'image_bytes':(OUT/'arch/arm64/boot/Image').stat().st_size,'diagnostic_charger_link_only':a.profile in ['hardware-native-kexec-linkdiag','hardware-native-kexec-i2cdiag'],'native_SGM41513_driver':a.profile in ['hardware-native-kexec-charger','hardware-native-kexec-adc','hardware-native-kexec-fgu','hardware-native-kexec-modem'],'native_UMP965x_ADC_driver':a.profile in ['hardware-native-kexec-adc','hardware-native-kexec-fgu','hardware-native-kexec-modem'],'native_modem_drivers':a.profile=='hardware-native-kexec-modem','native_UMP965x_FGU_driver':a.profile in ['hardware-native-kexec-fgu','hardware-native-kexec-modem'],'source_overlay':{p.relative_to(PORT/'overlay').as_posix():h(p) for p in sorted((PORT/'overlay').rglob('*')) if p.is_file()},'build_identity':{k:env[k] for k in ['KBUILD_BUILD_USER','KBUILD_BUILD_HOST','KBUILD_BUILD_VERSION','KBUILD_BUILD_TIMESTAMP','SOURCE_DATE_EPOCH']},'device_boot_verified':False}
 (OUT/'u30pro-build.json').write_text(json.dumps(report,indent=2));print(json.dumps({k:v for k,v in report.items() if k!='source_overlay'}))

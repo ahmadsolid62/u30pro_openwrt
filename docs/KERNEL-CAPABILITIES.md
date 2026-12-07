@@ -1,5 +1,8 @@
 # MU300 6.18 / 7.2 内核能力
 
+本页保留 MU300 移植阶段的历史记录。Pro 原生 6.12 的配置、构建接入和
+验收边界见 [Pro 通用能力对齐记录](PRO-KERNEL-CAPABILITIES-20261202.zh-CN.md)。
+
 两套主线内核使用同一个 `upstream/mu300-mainline.config`。
 本次对齐 E5 的 eBPF、追踪与可选容器网络能力；**不内置 Docker、containerd、runc，
 也不创建容器网络或启动采集任务**。这不是看板插件依赖，安装看板不会启用追踪。

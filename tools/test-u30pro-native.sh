@@ -7,6 +7,7 @@ native=$top/devices/u30pro/native
 testdir=$(mktemp -d "${TMPDIR:?runner supplies owned temporary storage}/u30pro-native.XXXXXX")
 trap 'rm -rf -- "$testdir"' EXIT HUP INT TERM
 python3 "$top/tools/u30pro-build.py" check --sources-only
+python3 -m unittest discover -s "$top/tests" -p test_u30pro_kernel_capabilities.py
 python3 "$top/tests/u30pro_port.py"
 python3 "$top/tests/test_pro_nv_writeback.py"
 python3 "$top/tests/u30pro_sdio_clock.py"
@@ -25,6 +26,9 @@ python3 -m unittest discover -s "$top/tests" -p test_u30pro_public_build.py
 python3 "$top/openwrt/tests/call-notify.py"
 python3 "$top/tests/u30pro_incoming_call.py"
 python3 "$top/tests/u30pro_navigation.py"
+python3 -m unittest discover -s "$top/tests" -p test_u30pro_screen_gateway.py
+python3 -m unittest discover -s "$top/tests" -p test_u30pro_screen_traffic.py
+python3 -m unittest discover -s "$top/tests" -p test_u30pro_screen_traffic_delivery.py
 python3 "$top/tests/test_configurable_buttons.py"
 python3 "$top/tests/test_buttons_delivery.py"
 python3 "$top/tests/u30pro_sim_status.py"
