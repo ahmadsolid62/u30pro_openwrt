@@ -20,7 +20,7 @@
 enum { PG_HOME, PG_SIGNAL, PG_TRAFFIC, PG_FUNC, NPAGES };
 static const char *const page_names[NPAGES] = { "主页", "信号", "流量", "功能" };
 
-enum { FN_WIFI, FN_POWER, FN_BATLOG, FN_SYSTEM, FN_DISPLAY, FN_ABOUT, FN_LOCK, FN_DATA_SIM, FN_TRAFFIC, FN_CERT, NFN_BUILTIN };
+enum { FN_WIFI, FN_POWER, FN_BATLOG, FN_SYSTEM, FN_DISPLAY, FN_ABOUT, FN_LOCK, FN_DATA_SIM, FN_TRAFFIC, FN_CERT, FN_GAMES, NFN_BUILTIN };
 enum { SH_NONE, SH_CTRL, SH_SMS };
 
 enum { OV_NONE, OV_QR, OV_SMS };
@@ -29,7 +29,7 @@ enum { H_NONE, H_WIFI_TOGGLE, H_QR, H_RECONNECT, H_SLEEP, H_THEME, H_REBOOT, H_C
        H_SIG_RAT, H_OPEN_BATLOG, H_GLASS, H_GLASS_BLUR, H_GLASS_TINT, H_WP_DIM, H_WP_LIVE,
        H_POWER_OFF, H_POWER_RESTART, H_POWER_CANCEL, H_POWER_CONFIRM, H_CALL_IGNORE, H_CALL_HANGUP, H_DATA_SIM0, H_DATA_SIM1, H_DATA_SIM2, H_DATA_SIM3,
        H_TRAFFIC_OK, H_OPEN_TRAFFIC, H_WIFI_SLEEP_OPEN, H_DATA_TOGGLE, H_DATA_CONFIRM, H_DATA_CANCEL,
-       H_SMS_ROW = 100, H_GOTO = 200, H_FN = 300, H_PIN = 500, H_BH_RANGE = 600, H_WIFI_SLEEP_TIME = 700 };
+       H_SMS_ROW = 100, H_GOTO = 200, H_FN = 300, H_PIN = 500, H_BH_RANGE = 600, H_WIFI_SLEEP_TIME = 700, H_GAME = 800 };
 /* keys of the PIN pad: H_PIN + 0..9 digits, then delete, confirm and cancel (setting a new PIN), back (unlock pad -> lock screen) */
 enum { PIN_DEL = 10, PIN_OK, PIN_CANCEL, PIN_BACK };
 /* what covers the screen: nothing, the unlock pad, the pad for a new PIN (first entry, then the repetition), the lock screen */
@@ -198,7 +198,7 @@ static int nfn_entries;
 
 static void fn_build(void)
 {
-	static const char *const names[NFN_BUILTIN] = { "Wi-Fi", "电源", "电池记录", "系统", "显示", "关于", "锁屏", "切换上网卡", "流量", "认证信息" };
+	static const char *const names[NFN_BUILTIN] = { "Wi-Fi", "电源", "电池记录", "系统", "显示", "关于", "锁屏", "切换上网卡", "流量", "认证信息", "小游戏" };
 
 	nfn_entries = 0;
 	for (int i = 0; i < NFN_BUILTIN; i++) {

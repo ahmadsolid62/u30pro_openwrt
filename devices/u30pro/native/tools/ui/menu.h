@@ -1,6 +1,7 @@
 /* Control centre, function menu and second-level pages of the screen UI (included by pages.h after the Wi-Fi, power and system pages). */
 #ifndef U30PRO_UI_MENU_H
 #define U30PRO_UI_MENU_H
+#include "games.h"
 
 /* round tile (48 px): while pressed the disc brightens, shrinks by 1.5 px and an accent rim lights up - all behind the icon and the label.
  * The label sits 14 px under the disc; the touch box covers both.  Returns how "on" the tile looks (0..1) for the icon colour the caller picks. */
@@ -156,6 +157,15 @@ static void ic_cert(Cv *c, float cx, float cy, uint32_t col)
 	gx_line(c, cx - 0.8f, cy + 2.5f, cx + 3.6f, cy - 2.6f, 1.8f, col, 255);
 }
 
+static void ic_game(Cv *c, float cx, float cy, uint32_t col)
+{
+	gx_rrect_line(c, cx - 9.5f, cy - 5.5f, 19.f, 11.f, 5.f, 1.7f, col, 255);
+	gx_line(c, cx - 6.2f, cy, cx - 2.4f, cy, 1.7f, col, 255);
+	gx_line(c, cx - 4.3f, cy - 1.9f, cx - 4.3f, cy + 1.9f, 1.7f, col, 255);
+	gx_circle(c, cx + 3.4f, cy - 1.5f, 1.3f, col, 255);
+	gx_circle(c, cx + 5.8f, cy + 1.3f, 1.3f, col, 255);
+}
+
 /* icon by name; an unknown name falls back to a glyph (the plugin's glyph or the first character of its title) */
 static void fn_icon(Cv *c, const char *name, const char *glyph, const char *ttl, float cx, float cy, uint32_t col)
 {
@@ -174,6 +184,7 @@ static void fn_icon(Cv *c, const char *name, const char *glyph, const char *ttl,
 	else if (!strcmp(name, "app")) ic_app(c, cx, cy, 11.f, col);
 	else if (!strcmp(name, "lock")) ic_lock(c, cx, cy, 12.f, col);
 	else if (!strcmp(name, "cert")) ic_cert(c, cx, cy, col);
+	else if (!strcmp(name, "game")) ic_game(c, cx, cy, col);
 	else if (!strcmp(name, "sim")) {
         gx_rrect_line(c, cx - 7, cy - 10, 14, 20, 3, 1.6f, col, 255);
         gx_rrect_line(c, cx - 4, cy - 1, 8, 7, 1, 1.2f, col, 255);
@@ -191,7 +202,7 @@ static void fn_icon(Cv *c, const char *name, const char *glyph, const char *ttl,
 	}
 }
 
-static const char *const fn_builtin_icons[NFN_BUILTIN] = { "wifi", "bolt", "battery", "chip", "sun", "info", "lock", "sim", "chart", "cert" };
+static const char *const fn_builtin_icons[NFN_BUILTIN] = { "wifi", "bolt", "battery", "chip", "sun", "info", "lock", "sim", "chart", "cert", "game" };
 
 /* the function list (watch style): full-width rows of 46 px with 8 px between them, the icon in a disc on the left, the name in 16 px, and on
  * the right a switch (a toggle plugin) or a chevron (opens a page); the list scrolls with the finger */
@@ -202,9 +213,9 @@ static void page_func(Cv *c)
 	fn_build();
 	title(c, PG_FUNC, 0);
 	off = scroll_begin(0);
-    /* Place traffic beside Wi-Fi and certification beside About without renumbering existing fn RPC IDs. */
+    /* Place traffic beside Wi-Fi and certification/games beside About without renumbering existing fn RPC IDs. */
     static const int order[NFN_BUILTIN] = {FN_WIFI, FN_TRAFFIC, FN_POWER, FN_BATLOG,
-        FN_SYSTEM, FN_DISPLAY, FN_ABOUT, FN_CERT, FN_LOCK, FN_DATA_SIM};
+        FN_SYSTEM, FN_DISPLAY, FN_ABOUT, FN_CERT, FN_GAMES, FN_LOCK, FN_DATA_SIM};
 	for (int row = 0; row < nfn_entries; row++) {
         int i = row < NFN_BUILTIN ? order[row] : row;
 		const FnEntry *e = &fn_entries[i];
@@ -520,6 +531,32 @@ static void page_cert(Cv *c)
 	scroll_end(c, 1, 386);
 }
 
+static void page_games(Cv *c)
+{
+	int off;
+
+	game_scores_load();
+	title_sub(c, "小游戏");
+	off = scroll_begin(1);
+	for (int i = 0; i < NGAMES; i++) {
+		int id = i + 1;
+		int y = 50 + i * 54 - off;
+		float cy = (float)y + 23.f;
+		uint32_t ac = game_accent[id];
+
+		if (y > VIEW_BOT || y + 46 < VIEW_TOP) continue;
+		card_p(c, ROW_X, (float)y, ROW_W, 46.f, 23.f, H_GAME + id);
+		hit_add(ROW_X, y, ROW_W, 46, H_GAME + id, 0, 0);
+		hit_fb(FB_BG, 0, 0, 0, 0, 0);
+		gx_circle(c, ROW_X + 23.f, cy, 16.f, ac, 42);
+		gx_ring(c, ROW_X + 23.f, cy, 15.f, 16.2f, ac, 130);
+		game_row_icon(c, id, ROW_X + 23.f, cy, ac);
+		TXT(c, FN16, ROW_X + 46, y + 29, game_names[id], C_TXT);
+		chevron_r(c, ROW_X + ROW_W - 18.f, cy);
+	}
+	scroll_end(c, 1, 50 + NGAMES * 54 - 8);
+}
+
 /* a plugin's text page: its lines are the plugin's own output, drawn in the 16 px font that carries the common Chinese characters; it
  * scrolls when there are more lines than fit */
 static void page_plugin(Cv *c, const Plugin *p)
@@ -652,6 +689,7 @@ static void draw_sub(Cv *c)
 	case FN_DATA_SIM: page_data_sim(c); break;
     case FN_TRAFFIC: page_traffic_detail(c); break;
 	case FN_CERT: page_cert(c); break;
+	case FN_GAMES: page_games(c); break;
 	default: page_about(c); break;
 	}
 }

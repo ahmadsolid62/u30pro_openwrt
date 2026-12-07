@@ -420,6 +420,7 @@ static void wake(void)
 static void go_sleep(void)
 {
     data_confirm = 0;
+	game_pause();
 	asleep = 1;
     traffic_popup = 0;
 	power_menu = power_choice = 0;
@@ -703,6 +704,7 @@ static void scroll_tick(long now)
 
 static void go_home(void)
 {
+	game_close();
 	scroll_pos[0] = scroll_pos[1] = 0.f;
 	fling.on = 0;
 	ov = OV_NONE;
@@ -791,6 +793,7 @@ static void fn_open(int i)
 static void power_menu_open(void)
 {
 	if (notice[0]) return;
+	game_pause();
 	power_menu = 1;
 	power_choice = 0;
 	fling.on = 0;
@@ -826,6 +829,7 @@ static void incoming_replace(const IncomingCall *calls, int count)
 		memset(&tc, 0, sizeof tc); press_kill(); hold_id = hold_pct = 0;
 	}
 	if (fresh) {
+		game_pause();
 		if (asleep) wake();
 		last_act = now_ms();
 	}
@@ -1069,6 +1073,7 @@ static void do_action(int id)
             else if (id >= H_PIN && id <= H_PIN + PIN_BACK) pin_press(id - H_PIN);
 			else if (id >= H_GOTO && id < H_GOTO + NPAGES) { page = id - H_GOTO; tx_off = 0; anim_on = 0; fn_sub = -1; state_write(); }
 			else if (id >= H_FN && id < H_FN + NFN_BUILTIN + MAXPLUG) fn_open(id - H_FN);
+			else if (id > H_GAME && id < H_GAME + NGAMES_MAX) game_open(id - H_GAME);
 			else if (id >= H_BH_RANGE && id < H_BH_RANGE + NBH) bh_range = id - H_BH_RANGE;
 		else if (id >= H_SMS_ROW && id < H_SMS_ROW + D.nsms) {
 			ov = OV_SMS; ov_arg = id - H_SMS_ROW;
@@ -1170,6 +1175,10 @@ static void ui_touch(int type, int x, int y, long ms)
 			}
 			return;
 		}
+		if (game_active && !power_menu && !incoming_visible() && !traffic_popup && !data_confirm && !notice[0]) {
+			game_touch_event(GM_DOWN, x, y);
+			return;
+		}
 		/* a finger on a list that is still moving stops it, and that touch is no tap */
 		if (fling.on && fling.v != 0.f) tc.caught = 1;
 		fling.on = 0;
@@ -1200,6 +1209,7 @@ static void ui_touch(int type, int x, int y, long ms)
 		   taps only */
 		if (pin_mode == PIN_LOCKSCR && !lock_soft && (abs(dx) > 30 || abs(dy) > 30)) { pin_open(PIN_UNLOCK); tc.swallow = 1; last_gesture = "swipe-unlock"; }
 		if (pin_mode) return;
+		if (game_active) { game_touch_event(GM_MOVE, x, y); dirty = 1; return; }
 		if (tc.dir == 1) {
 			if (ov == OV_NONE && !sheet_is_open() && fn_sub < 0) {
 				dragging = 1;
@@ -1251,6 +1261,10 @@ static void ui_touch(int type, int x, int y, long ms)
 		int k = tc.dir || pin_mode == PIN_LOCKSCR ? -1 : pin_hit(tc.x0, tc.y0);
 
 		if (k >= 0) do_action(H_PIN + k);
+		return;
+	}
+	if (game_active) {
+		game_touch_event(GM_UP, tc.x, tc.y);
 		return;
 	}
 	if (tc.sdrag == 5) {
@@ -1316,6 +1330,7 @@ static void touch_tick(long now)
 		} else if (pin_mode == PIN_LOCKSCR && !lock_soft && now - tc.t0 >= 450) { pin_open(PIN_UNLOCK); tc.swallow = 1; last_gesture = "hold-unlock"; }
 		return;
 	}
+	if (game_active) return;
 	long held = now - tc.t0;
 
 	if (hold_id) {
@@ -1432,6 +1447,7 @@ static void ui_key(int code, long duration_ms)
 	if (pin_mode == PIN_LOCKSCR && lock_soft) { soft_unlock(); return; }  /* a key is no stray touch: it opens the soft lock */
 	if (pin_mode == PIN_UNLOCK || pin_mode == PIN_LOCKSCR) return;     /* a locked screen ignores the other keys */
 	if (pin_mode) { pin_press(PIN_CANCEL); dirty = 1; state_write(); return; }
+	if (game_active) { game_key_toggle_pause(); dirty = 1; return; }
 	if (ov != OV_NONE) { if (ov == OV_SMS) sms_detail_close(); else ov = OV_NONE; state_write(); return; }
 	if (sheet_is_open()) { sheet_close(); state_write(); return; }
 	if (fn_sub >= 0) { if(wifi_sleep_menu){wifi_sleep_menu=0;scroll_pos[1]=0;}else fn_sub = -1; state_write(); return; }
@@ -1593,6 +1609,11 @@ static void compose(void)
 		draw_toast(&scr);
 		return;
 	}
+	if (game_active) {
+		game_render(&scr);
+		draw_toast(&scr);
+		return;
+	}
 	if (tx_off > -.5f && tx_off < .5f) {
 		render_page(&scr, page, ov == OV_NONE && !sheet_is_open(), 0);
 	} else {
@@ -1679,7 +1700,7 @@ static int live_here(void)
 {
 	int m = live_mask();
 
-	if (asleep || notice[0] || tc.down || !m) return 0;
+	if (asleep || notice[0] || tc.down || !m || game_active) return 0;
     if ((traffic_popup || data_confirm) && !power_menu && !incoming_visible()) return !!(m & LIVE_POPUP);
 	if (pin_mode == PIN_LOCKSCR) return !!(m & LIVE_LOCK);
 	if (anim_on || dragging || sheet_anim || tc.sdrag || fling.on || scroll_moving || tx_off < -.5f || tx_off > .5f) return 0;
@@ -1713,23 +1734,28 @@ static long frame_interval(void);
 
 static int charging_animation_visible(void)
 {
-	if (asleep || !D.bat_ok || D.bat_pct <= 0 || !D.charging || notice[0] || power_menu || incoming_visible() || traffic_popup || data_confirm) return 0;
+	if (asleep || !D.bat_ok || D.bat_pct <= 0 || !D.charging || notice[0] || power_menu || incoming_visible() || traffic_popup || data_confirm || game_active) return 0;
 	if (pin_mode) return pin_mode == PIN_LOCKSCR;
 	if (ov != OV_NONE || sheet_is_open()) return 0;
 	return page == PG_HOME || (page == PG_FUNC && fn_sub >= 0 && fn_sub < nfn_entries &&
 		fn_entries[fn_sub].plugin < 0 && fn_entries[fn_sub].fn == FN_POWER);
 }
 
+static int game_fast_now(void)
+{
+	return game_active && game_needs_fast_frames() && !asleep && !notice[0] && !power_menu && !incoming_visible() && !traffic_popup && !data_confirm && !pin_mode;
+}
+
 static int fast_frames(void)
 {
 	return anim_on || dragging || sheet_anim || tc.sdrag || fling.on || scroll_moving || press_busy() || smooth_busy() || tile_moving || hold_pct > 0 ||
 	       g_ms < toast.until || g_ms < wifi_busy_until || g_ms < recon_busy_until || g_ms < relay_busy_until || g_ms < bypass_busy_until || g_ms < splash_until || marquee_on ||
-	       charging_animation_visible();
+	       charging_animation_visible() || game_fast_now();
 }
 
 static long frame_interval(void)
 {
-	if (anim_on || dragging || sheet_anim || tc.sdrag || fling.on || charging_animation_visible()) return 16;
+	if (anim_on || dragging || sheet_anim || tc.sdrag || fling.on || charging_animation_visible() || game_fast_now()) return 16;
 	if (notice[0]) return 33;
 	if (press_busy() || smooth_busy() || tile_moving || toast_moving() || hold_pct > 0 || marquee_moving) return 33;
 	return fast_frames() ? 110 : 1000;
@@ -2257,6 +2283,10 @@ int main(int argc, char **argv)
 			dirty = 1;
 		}
 		nav_tick(now);
+		if (game_active && !asleep && !notice[0] && !power_menu && !incoming_visible() && !traffic_popup && !data_confirm && !pin_mode) {
+			game_tick(now);
+			if (game_needs_fast_frames()) dirty = 1;
+		}
 		sheet_tick(now);
 		scroll_tick(now);
 		touch_tick(now);
