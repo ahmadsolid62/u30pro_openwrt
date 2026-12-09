@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+import shlex
 
 TOP = Path(__file__).resolve().parents[1]
 NATIVE = TOP/'devices/u30pro/native'
@@ -37,12 +38,16 @@ class BatteryHistory(unittest.TestCase):
             f'{t},{p},{ma},{ma*4},4000,{s},300\n' for t,p,ma,s in entries))
 
     def run_ucode(self, script):
-        command = ['docker','run','--rm','--platform','linux/arm64',
+        host = os.environ.get('MU300_TEST_UCODE')
+        command = shlex.split(host) + ['-e',
+            "import * as b from " + json.dumps(str(LIB)) + "; b.init(); " + script] if host else [
+            'docker','run','--rm','--platform','linux/arm64',
             '-v',str(LIB)+':/usr/share/u30pro/battery-log.uc:ro',
             '-v',str(self.root)+':/fixture','-e','U30PRO_BATTLOG_ROOT=/fixture',
             '--entrypoint','/usr/bin/ucode',os.environ.get('U30PRO_ROOTFS_IMAGE','u30pro-rootfs:25.12.5'),'-e',
             "import * as b from '/usr/share/u30pro/battery-log.uc'; b.init(); "+script]
-        result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        result = subprocess.run(command, env=dict(os.environ,U30PRO_BATTLOG_ROOT=str(self.root)),
+                                capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode,0,result.stderr)
         return json.loads(result.stdout)
 

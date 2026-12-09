@@ -1,0 +1,15 @@
+#!/bin/sh /etc/rc.common
+# Pro uses the native spool device names, not MU300's char-node creation helper.
+# procd owns each blocking reader, including its stop/restart lifecycle.
+START=92
+STOP=08
+USE_PROCD=1
+
+start_service() {
+    for channel in slog_nr slog_phy; do
+        procd_open_instance "$channel"
+        procd_set_param command /bin/dd "if=/dev/$channel" of=/dev/null bs=4096
+        procd_set_param respawn 3600 2 0
+        procd_close_instance
+    done
+}

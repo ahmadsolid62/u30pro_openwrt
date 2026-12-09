@@ -1,6 +1,9 @@
 #!/usr/bin/ucode
 // No AT queries or normal-state polling. The timer only animates early boot;
 // the boot-complete event cancels it and normal operation is event-driven.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as fs from 'fs';
 import * as uci from 'uci';
 import * as ubus from 'ubus';
@@ -65,7 +68,7 @@ function render() {
     // Link-ready arrives before netifd necessarily publishes radio.up.
     // Ask the actual AP, never infer a running band from the saved config.
     let device=cfg.get('unisoc_modem','main','wifi_device') || 'wlan0';
-    let ap=match(device,/^[a-zA-Z0-9_.:-]{1,15}$/)?bus.call('hostapd.'+device,'get_status',{}):null;
+    let ap=whole(device,/^[a-zA-Z0-9_.:-]{1,15}$/)?bus.call('hostapd.'+device,'get_status',{}):null;
     let band=ap?.status=='ENABLED'?(ap.freq>=4900?'5g':ap.freq>=2400 && ap.freq<2500?'2g':null):null;
     let settings={};
     for(let name in ['signal_4g','signal_5g','signal_offline','wifi_2g','wifi_5g'])

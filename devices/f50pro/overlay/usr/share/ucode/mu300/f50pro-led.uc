@@ -1,4 +1,7 @@
 // MU3356 physical outputs. White is a separate PMIC emitter, never GPIO green.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 const palette=['red','green','blue','white','off'];
 function colour(value,fallback) {return value in palette?value:fallback;}
 export function colours(registered,nr,band,settings) {
@@ -14,7 +17,7 @@ export function channels(bank) {
     return [bank+'_red',bank+'_green',bank+'_blue',bank=='wifi'?'sc27xx:red':'sc27xx:green'];
 };
 export function output(bank,value,brightness,enabled) {
-    let number=match(''+brightness,/^\d+$/)?int(brightness):null;
+    let number=whole(''+brightness,/^\d+$/)?int(brightness):null;
     let level=number!=null && number>=0 && number<=255?number:(bank=='wifi'?127:255);
     let selected=enabled=='0' || level==0?-1:index(palette,colour(value,'off'));
     let values=[];

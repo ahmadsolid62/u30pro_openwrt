@@ -1,6 +1,9 @@
 #!/usr/bin/ucode
 // The charging gate owns no AT port and changes no saved radio/service setting.
 // Native helpers provide evdev, kernel uevents and KMS; ucode owns the lifecycle.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as fs from 'fs';
 import * as uci from 'uci';
 import * as uloop from 'uloop';
@@ -51,7 +54,7 @@ function record(state, reason) {
         log('could not record charging transition');
 }
 record('charging', '');
-if (!sink_path || !match(trim(fs.readfile(sink_path) || ''), /^[01]$/)) {
+if (!sink_path || !whole(trim(fs.readfile(sink_path) || ''), /^[01]$/)) {
     record('handoff', 'typec-unavailable');
     fs.unlink(marker);
     log('native Type-C sink signal unavailable; continuing normal startup');

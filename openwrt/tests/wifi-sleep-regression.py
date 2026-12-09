@@ -74,13 +74,16 @@ def main():
         execute(2,r,'real-events-deadline-restart',docker(r,'wifi-sleep-native.sh'))
         execute(2,r,'automatic-deadline-cancel-rearm',docker(r,'wifi-sleep-timers.sh'))
         execute(2,r,'charging-events-and-timers',docker(r,'wifi-sleep-native.sh','power'))
-    for r in repos:execute(3,r,'faults-concurrency-rpc',docker(r,'wifi-sleep-native.sh','faults'))
+    for r in repos:
+        execute(3,r,'faults-concurrency-rpc',docker(r,'wifi-sleep-native.sh','faults'))
+        execute(3,r,'wake-event-bursts',docker(r,'wifi-sleep-native.sh','wake-events'))
     for r in repos:
         win='D:'+str(r).split('/mnt/d',1)[1] if str(r).startswith('/mnt/d/') else str(r)
         execute(4,r,'browser',[a.windows_python,'-X','utf8',win+'/openwrt/tests/wifi-sleep-browser.py','--repository',win])
         if (r/'devices/common/infoscreen/base').exists():
             execute(4,r,'e5-settings',docker(r,'wifi-sleep-settings.uc',screen=True))
         if (r/'devices/u30pro/native').exists():
+            execute(4,r,'native-screen-wifi-wake',[sys.executable,'-m','unittest','test_u30pro_wifi_wake'])
             execute(4,r,'native-screen-card',[sys.executable,'-m','unittest','test_u30pro_screen_traffic','test_u30pro_screen_gateway','test_u30pro_card_pair','test_f50pro_cards.F50ProCards.test_pair_resumes_old_registration_wait_and_keeps_manual_off'])
         elif (r/'tests/test_v50_sim.py').exists():
             execute(4,r,'v50-registration-recovery',[sys.executable,'-m','unittest','test_v50_sim.V50Cards.test_physical_switch_releases_old_registration_wait_preserving_data_intent','test_sysd_service'])

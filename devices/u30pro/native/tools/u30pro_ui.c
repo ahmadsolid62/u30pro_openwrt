@@ -372,17 +372,26 @@ static void traffic_wake(void)
 
 static void state_write(void)
 {
+    static int last_on = -1, last_locked = -1;
+    int on = !asleep;
+    if (!charger_only && on && (last_on != 1 || (last_locked == 1 && !locked))) {
+#ifdef UI_HOST
+        printf("WIFI_WAKE\n");
+#else
+        bus_request("wifi_wake");
+#endif
+    }
+    last_locked = locked;
 #ifndef UI_HOST
 	/* the state is the ubus method status; the feeder is asked for a run at once when the screen comes on or the signal page, whose
 	   SINR is only asked for while it is on screen, opens */
-	static int last_page = -1, last_on = -1;
-	int on = !asleep;
+	static int last_page = -1;
 
 	if (on && (last_on == 0 || (page == PG_SIGNAL && last_page != PG_SIGNAL))) bus_request("kick");
     if (on && page == PG_TRAFFIC && last_page != PG_TRAFFIC) bus_request("traffic_refresh");
 	last_page = page;
-	last_on = on;
 #endif
+    last_on = on;
 }
 
 static void compose(void);

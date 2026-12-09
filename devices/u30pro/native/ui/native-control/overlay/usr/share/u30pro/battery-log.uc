@@ -1,3 +1,6 @@
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 /* Battery history: the fuel gauge read every 10 s (tick), one record a minute with the minute's averages, kept for 10 days on the data store
  * (/etc/mu300/battery/battery.csv; in /run until the store is mounted) and in memory for the queries:
  *   history(range, points)   the web page (ubus u30pro.battery history): the charge and the power drawn from the battery over a range
@@ -21,7 +24,7 @@ let T = [], P = [], MA = [], MW = [], S = [];
 let acc = null, trimmed = 0;
 
 function text(p) { let s = readfile(p); return s == null ? null : trim(s); }
-function int_of(p) { let s = text(p); return s != null && match(s, /^-?[0-9]+$/) ? int(s) : null; }
+function int_of(p) { let s = text(p); return s != null && whole(s, /^-?[0-9]+$/) ? int(s) : null; }
 function mounted() { return ROOT ? !!readfile(ROOT + '/mounted') : true; }
 function present() { return text(BAT + '/type') == 'Battery' && text(BAT + '/present') != '0'; }
 
@@ -39,7 +42,7 @@ function add(t, pct, ma, mw, st) {
 function parse(data) {
 	for (let l in split(data ?? '', '\n')) {
 		let f = split(l, ',');
-		if (length(f) < 6 || !match(f[0], /^[0-9]+$/)) continue;
+		if (length(f) < 6 || !whole(f[0], /^[0-9]+$/)) continue;
 		let t = int(f[0]);
 		if (length(T) && t <= T[-1]) continue;
 		add(t, int(f[1]), int(f[2]), int(f[3]), substr(f[5], 0, 1));

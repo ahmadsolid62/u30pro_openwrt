@@ -1,4 +1,7 @@
 'use strict';
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 /* Wallpaper of the screen (rpcd object u30pro-wallpaper; the screen side is tools/ui/wall.h).
  *   get {}        what is installed and the look settings
  *   image {}      the picture (a live clip's first frame) as base64 for the web pages: the 480x480 web copy when there is one
@@ -82,10 +85,10 @@ function settings() {
 	let r = uci.get_all('u30pro_native_control', 'display') ?? {}, s = {};
 	for (let k in KEYS) {
 		let v = r[KEYS[k][0]];
-		s[k] = v != null && match(v, /^[0-9]+$/) && +v >= KEYS[k][1] && +v <= KEYS[k][2] ? +v : KEYS[k][3];
+		s[k] = v != null && whole(v, /^[0-9]+$/) && +v >= KEYS[k][1] && +v <= KEYS[k][2] ? +v : KEYS[k][3];
 	}
 	let p = r.wp_live_pages;
-	s.pages = p != null && match(p, /^[0-9]+$/) && +p <= LIVE_ALL ? +p : (s.live == 2 ? 3 : s.live);
+	s.pages = p != null && whole(p, /^[0-9]+$/) && +p <= LIVE_ALL ? +p : (s.live == 2 ? 3 : s.live);
 	return s;
 }
 

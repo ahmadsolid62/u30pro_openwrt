@@ -1,6 +1,9 @@
 // MU5358 banks provide independent owners; firmware still needs SPACTCARD. No I/O.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 export function slot(device) {
-    let m=match(device || '',/^\/dev\/stty_nr([0-5])$/);
+    let m=whole(device || '',/^\/dev\/stty_nr([0-5])$/);
     return m?int(int(m[1])/3):null;
 };
 export function wire(device,command) {

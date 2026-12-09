@@ -510,7 +510,11 @@ class ModemdUbus(Base):
     def tearDown(self):
         super().tearDown()
         self.ubusd.terminate()
-        self.ubusd.wait(5)
+        try:
+            self.ubusd.wait(5)
+        except subprocess.TimeoutExpired:
+            self.ubusd.kill()
+            self.ubusd.wait(5)
 
     def ubus(self, *args, timeout=15):
         r = subprocess.run([UBUS, '-s', str(self.ubus_sock), '-t', '10'] + list(args), capture_output=True, text=True,
@@ -744,6 +748,7 @@ class ModemdUbus(Base):
         spec = importlib.util.spec_from_loader(loader.name, loader)
         notify = importlib.util.module_from_spec(spec)
         loader.exec_module(notify)
+        notify.AT_CLIENT = os.environ.get('MU300_TEST_AT_CLIENT', notify.AT_CLIENT)
         # Production accepts only owner-registered runtime directories.
         self.run_root = Path(tempfile.mkdtemp(prefix='incoming-owner-', dir='/var/run'))
         self.addCleanup(shutil.rmtree, self.run_root)

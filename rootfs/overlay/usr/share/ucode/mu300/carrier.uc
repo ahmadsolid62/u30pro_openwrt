@@ -1,5 +1,8 @@
 // Display-only names from the maintained dashboard's PLMN/alias mapping.
 // Preserve COPS parsing, registration state and the shared AT owner's order.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 const PLMN_CN={
     '46000':'中国移动','46002':'中国移动','46004':'中国移动','46007':'中国移动','46008':'中国移动',
     '46001':'中国联通','46006':'中国联通','46009':'中国联通',
@@ -13,6 +16,6 @@ const ALIASES={CHINAMOBILE:'中国移动',CHNMOBILE:'中国移动',CMCC:'中国�
 export function carrier_name(op) {
     let name=type(op?.name)=='string'?trim(op.name):'';
     let plmn=type(op?.plmn)=='string'?trim(op.plmn):'';
-    if(name=='' || match(name,/^[0-9]{5,6}$/))return PLMN_CN[name] || PLMN_CN[plmn] || name || plmn;
+    if(name=='' || whole(name,/^[0-9]{5,6}$/))return PLMN_CN[name] || PLMN_CN[plmn] || name || plmn;
     return ALIASES[replace(uc(name),/[[:space:]_-]/g,'')] || name;
 };
