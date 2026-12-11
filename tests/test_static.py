@@ -180,16 +180,13 @@ class Rules(unittest.TestCase):
 
     def test_mu300_package_removal_hooks_are_defined_once(self):
         # GNU make keeps only the last value when a define name is repeated.
-        # Two prerm blocks silently dropped the earlier TTL/Wi-Fi cleanup.
         makefile = (TOP / 'openwrt' / 'luci-app-mu300' / 'Makefile').read_text()
-        self.assertEqual(len(re.findall(r'^define Package/luci-app-mu300/prerm    unittest.main()
-, makefile, re.M)), 1)
-        prerm = re.search(
-            r'^define Package/luci-app-mu300/prerm\\n(.*?)^endef    unittest.main()
-,
-            makefile, re.M | re.S
-        )
-        self.assertIsNotNone(prerm)
+        lines = makefile.splitlines()
+        marker = 'define Package/luci-app-mu300/prerm'
+        self.assertEqual(lines.count(marker), 1)
+        start = lines.index(marker)
+        end = lines.index('endef', start)
+        prerm = '\n'.join(lines[start + 1:end])
         for command in (
             '/etc/init.d/unisoc-wifi-sleep stop',
             '/etc/init.d/unisoc-wifi-sleep disable',
@@ -197,8 +194,7 @@ class Rules(unittest.TestCase):
             '/etc/init.d/unisoc-ttl disable',
             "ucode /usr/libexec/unisoc-modem/filter-wifi-ciphers '' --remove || exit 1",
         ):
-            self.assertIn(command, prerm.group(1))
-
+            self.assertIn(command, prerm)
 
 if __name__ == '__main__':
     unittest.main()
