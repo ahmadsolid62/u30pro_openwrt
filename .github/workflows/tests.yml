@@ -51,8 +51,11 @@ jobs:
           cmake --build ucode-src/build --parallel 2
       - name: Run traffic accounting ucode regression tests
         run: |
+          module_dir="$GITHUB_WORKSPACE/openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem"
+          test -f "$module_dir/traffic-core.uc"
+          ./ucode-src/build/ucode -L "$module_dir" -p 'printf("module search path: %J\\n", REQUIRE_SEARCH_PATH)'
           TZ=UTC0 ./ucode-src/build/ucode \
-            -L openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem \
+            -L "$module_dir" \
             tests/traffic_core.uc
 
   windows:
