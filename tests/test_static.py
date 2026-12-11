@@ -187,8 +187,8 @@ class Rules(unittest.TestCase):
         start = lines.index(marker)
         end = lines.index('endef', start)
         prerm = '\n'.join(lines[start + 1:end])
-        self.assertIn('[ -n "${IPKG_INSTROOT}" ]', prerm)
-        self.assertIn('if [ "$1" = remove ]; then', prerm)
+        self.assertIn('[ -n "' + '$' * 2 + '{IPKG_INSTROOT}" ]', prerm)
+        self.assertIn('if [ "' + '$' * 2 + '1" = remove ]; then', prerm)
         for command in (
             '/etc/init.d/unisoc-wifi-sleep stop',
             '/etc/init.d/unisoc-wifi-sleep disable',
