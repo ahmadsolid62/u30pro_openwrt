@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-mu300
 PKG_VERSION:=1.2.0
-PKG_RELEASE:=27
+PKG_RELEASE:=28
 PKG_LICENSE:=MIT
 PKG_MAINTAINER:=MU300 Linux contributors
 PKGARCH:=all
@@ -109,18 +109,6 @@ define Package/luci-app-mu300/postinst
 exit 0
 endef
 
-define Package/luci-app-mu300/prerm
-#!/bin/sh
-[ -n "$${IPKG_INSTROOT}" ] || {
-    if [ "$$1" = remove ]; then
-        /etc/init.d/unisoc-wifi-sleep stop
-        /etc/init.d/unisoc-wifi-sleep disable
-        /usr/libexec/unisoc-modem/ttl-engine off || exit 1
-        /etc/init.d/unisoc-ttl disable
-    fi
-}
-exit 0
-endef
 
 define Package/luci-app-mu300/postrm
 #!/bin/sh
@@ -149,9 +137,13 @@ endef
 define Package/luci-app-mu300/prerm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] || {
-	if [ "$$1" = remove ]; then
-		ucode /usr/libexec/unisoc-modem/filter-wifi-ciphers '' --remove || exit 1
-	fi
+    if [ "$$1" = remove ]; then
+        /etc/init.d/unisoc-wifi-sleep stop
+        /etc/init.d/unisoc-wifi-sleep disable
+        /usr/libexec/unisoc-modem/ttl-engine off || exit 1
+        /etc/init.d/unisoc-ttl disable
+        ucode /usr/libexec/unisoc-modem/filter-wifi-ciphers '' --remove || exit 1
+    fi
 }
 exit 0
 endef
