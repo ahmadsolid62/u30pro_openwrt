@@ -32,6 +32,27 @@ jobs:
           python3 -c 'import helpers; print("shells:", helpers.shells())'
           python3 -m unittest discover -s . -v
 
+  ucode-traffic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ucode build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkg-config libjson-c-dev
+      - name: Build pinned upstream ucode runtime
+        env:
+          UCODE_REF: dcfb42fce160eba72cb351875cf3380d6c00270e
+        run: |
+          git clone https://github.com/ucode-lang/ucode.git ucode-src
+          git -C ucode-src checkout --detach "$UCODE_REF"
+          cmake -S ucode-src -B ucode-src/build \
+            -DUBUS_SUPPORT=OFF -DUCI_SUPPORT=OFF -DULOOP_SUPPORT=OFF
+          cmake --build ucode-src/build --parallel 2
+      - name: Run traffic accounting ucode regression tests
+        run: |
+          TZ=UTC0 ./ucode-src/build/ucode tests/traffic_core.uc
+
   windows:
     runs-on: windows-latest
     steps:
