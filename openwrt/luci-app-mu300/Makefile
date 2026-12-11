@@ -136,8 +136,8 @@ endef
 
 define Package/luci-app-mu300/prerm
 #!/bin/sh
-[ -n "${IPKG_INSTROOT}" ] || {
-    if [ "$1" = remove ]; then
+[ -n "$${IPKG_INSTROOT}" ] || {
+    if [ "$$1" = remove ]; then
         /etc/init.d/unisoc-wifi-sleep stop
         /etc/init.d/unisoc-wifi-sleep disable
         /usr/libexec/unisoc-modem/ttl-engine off || exit 1
