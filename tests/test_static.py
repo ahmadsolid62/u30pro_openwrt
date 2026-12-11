@@ -182,6 +182,7 @@ class Rules(unittest.TestCase):
         # GNU make keeps only the last value when a define name is repeated.
         makefile = (TOP / 'openwrt' / 'luci-app-mu300' / 'Makefile').read_text()
         lines = makefile.splitlines()
+        self.assertIn('PKG_RELEASE:=28', lines)
         marker = 'define Package/luci-app-mu300/prerm'
         self.assertEqual(lines.count(marker), 1)
         start = lines.index(marker)
