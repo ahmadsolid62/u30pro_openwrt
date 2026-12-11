@@ -1,5 +1,6 @@
-// Run: TZ=UTC0 ucode -L openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem tests/traffic_core.uc
-import * as c from 'traffic-core';
+// Run from the repository root: TZ=UTC0 ucode tests/traffic_core.uc
+// Match the production daemon's relative import of the exact same module.
+import * as c from '../openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem/traffic-core.uc';
 let checks = 0;
 function check(value, label) { if (!value) die('FAIL: ' + label + '\n'); checks++; }
 function stamp(y, m, d, h, min, sec) {
