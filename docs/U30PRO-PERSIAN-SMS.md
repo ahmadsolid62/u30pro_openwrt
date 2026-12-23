@@ -38,6 +38,7 @@ The SMS text helper and generated font must be checked with these cases before a
 - Mixed direction: `سلام Ahmad`
 - Mixed digits: `کد 12345`
 - Phone number and punctuation: `شماره: +98 912 123 4567`
+- Arabic punctuation as neutral characters: `مرحبا، أحمد` and `؛؟`
 - Latin-only SMS: `Hello Ahmad 123!`
 - Multi-line paragraph with spaces and explicit newline
 - Empty SMS, malformed UTF-8, and a string containing combining marks
@@ -54,4 +55,4 @@ Expected: connected letters have correct contextual forms; RTL runs read right-t
 
 ## Current branch implementation status
 
-The SMS-only C helper (`tools/ui/sms_text.h`) and the SMS overlay integration are present on `fix/u30pro-persian-sms-display`. The font generator now includes base Arabic/Persian glyphs as well as presentation forms, and `build_ui.py` accepts `--font` and `--arabic-font` so the final panel build can bake that coverage into `tools/ui/font.h`. A host C regression test now covers joining, Persian-specific letters, ZWNJ, combining marks, mixed Latin/numeric runs, punctuation, and truncated UTF-8. The branch workflow checks required glyph coverage and attempts a full AArch64 native-panel build, publishing the binary and manifest as an artifact. No workflow run has appeared for this branch yet, and no physical-LCD validation has been performed; do not install this work yet. The generated font must be baked into the panel binary and the build/test results inspected before device testing.
+The SMS-only C helper (`tools/ui/sms_text.h`) and the SMS overlay integration are present on `fix/u30pro-persian-sms-display`. The font generator now includes base Arabic/Persian glyphs as well as presentation forms, and `build_ui.py` accepts `--font` and `--arabic-font` so the final panel build can bake that coverage into `tools/ui/font.h`. A host C regression test now covers joining, Persian-specific letters, ZWNJ, combining marks, mixed Latin/numeric runs, punctuation, and truncated UTF-8. The branch workflow now performs pinned-font retrieval, bitmap-font generation, the SMS-only C regression tests, a host compile of the complete native LCD UI, and required Arabic/Persian glyph-coverage checks. The previous AArch64 build step was removed from this focused workflow because `build_ui.py` depends on the repository's cached Zig toolchain and OpenWrt ubus/ubox/uci sysroot; those prerequisites were not provisioned by the initial workflow. AArch64 packaging remains a separate release gate. GitHub has not reported a workflow run for the commits created through this integration, so these checks are configured but not yet verified as executed. No physical-LCD validation has been performed; do not install this work yet.
