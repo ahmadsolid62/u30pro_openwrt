@@ -47,15 +47,16 @@ static int sms_utf8_next(const unsigned char **p, uint32_t *cp)
     const unsigned char *s = *p;
     if (!*s) return 0;
     if (s[0] < 0x80) { *cp = s[0]; *p = s + 1; return 1; }
-    if (s[0] >= 0xC2 && s[0] <= 0xDF && (s[1] & 0xC0) == 0x80) {
+    if (s[0] >= 0xC2 && s[0] <= 0xDF && s[1] && (s[1] & 0xC0) == 0x80) {
         *cp = ((uint32_t)(s[0] & 0x1F) << 6) | (s[1] & 0x3F); *p = s + 2; return 1;
     }
-    if (s[0] >= 0xE0 && s[0] <= 0xEF && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80) {
+    if (s[0] >= 0xE0 && s[0] <= 0xEF && s[1] && s[2] &&
+        (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80) {
         uint32_t v = ((uint32_t)(s[0] & 15) << 12) | ((uint32_t)(s[1] & 63) << 6) | (s[2] & 63);
         if (v >= 0x800 && !(v >= 0xD800 && v <= 0xDFFF)) { *cp = v; *p = s + 3; return 1; }
     }
-    if (s[0] >= 0xF0 && s[0] <= 0xF4 && (s[1] & 0xC0) == 0x80 &&
-        (s[2] & 0xC0) == 0x80 && (s[3] & 0xC0) == 0x80) {
+    if (s[0] >= 0xF0 && s[0] <= 0xF4 && s[1] && s[2] && s[3] &&
+        (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80 && (s[3] & 0xC0) == 0x80) {
         uint32_t v = ((uint32_t)(s[0] & 7) << 18) | ((uint32_t)(s[1] & 63) << 12) |
                      ((uint32_t)(s[2] & 63) << 6) | (s[3] & 63);
         if (v >= 0x10000 && v <= 0x10FFFF) { *cp = v; *p = s + 4; return 1; }
