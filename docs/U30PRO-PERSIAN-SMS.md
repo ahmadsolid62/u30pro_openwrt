@@ -20,13 +20,13 @@ The source SMS remains UTF-8 and is never rewritten. Any shaping, bidi reorderin
 1. Add Arabic-script glyph coverage to the generated SMS body font, using a redistributable Arabic font with a verified license. Generate the contextual presentation-form glyphs at build time; do not add a font engine or font files to the router.
 2. Add a small, isolated SMS text-layout module. It must:
    - decode UTF-8 safely;
-   - apply Arabic joining rules for Arabic and Persian letters, including پ چ ژ گ ک ی;
-   - preserve non-joining letters and combining marks;
-   - apply bidirectional ordering to mixed Persian/Arabic, Latin runs, digits, punctuation, and spaces;
-   - leave non-Arabic strings unchanged.
-3. Wrap logical SMS text into lines using shaped advances, then reorder each completed line for visual display. Do not wrap an already visually reversed string.
-4. Draw SMS lines right-aligned inside the existing 160-pixel text area. Keep the existing SMS overlay geometry, scrolling, title, timestamp, and controls.
-5. Keep all new shaping/layout calls inside `ov_sms()`; do not change global `gx_text()`, `gx_text_w()`, `gx_fit()`, LuCI locale, or the SMS feed.
+   - apply contextual Arabic joining forms for the common Arabic and Persian alphabet, including پ چ ژ گ ک ی;
+   - treat ZWNJ as an invisible joining boundary and keep combining marks attached to their base cluster;
+   - preserve Latin and numeric runs in their normal left-to-right order within an RTL line;
+   - leave Latin-only strings unchanged. This is a deliberately bounded SMS bidi implementation, not a claim of full Unicode UAX #9 coverage.
+3. Wrap the original logical SMS text first using base Arabic/Persian glyph metrics. Then shape and reorder each completed line for visual display; never wrap an already visually reordered string.
+4. Draw RTL lines right-aligned inside the existing 160-pixel text area and keep Latin-only lines left-aligned. Keep the existing SMS overlay geometry, scrolling, title, timestamp, and controls.
+5. Keep all new shaping/layout calls inside the SMS overlay path; do not change global `gx_text()`, `gx_text_w()`, `gx_fit()`, LuCI locale, or the SMS feed.
 
 ## Regression matrix
 
@@ -51,3 +51,7 @@ Expected: connected letters have correct contextual forms; RTL runs read right-t
 - No merge or pull request without separate approval.
 - Build and host-simulator checks must pass before producing a device package.
 - Device installation and reboot require separate, explicit approval.
+
+## Current branch implementation status
+
+The SMS-only C helper (`tools/ui/sms_text.h`) and the SMS overlay integration are present on `fix/u30pro-persian-sms-display`. The font generator now includes base Arabic/Persian glyphs as well as presentation forms, and `build_ui.py` accepts `--font` and `--arabic-font` so the final panel build can bake that coverage into `tools/ui/font.h`. A host C regression test and a branch-specific font-generation workflow have been added. The branch has not yet been validated by a successful CI run or on the physical LCD; do not install this work yet. The generated font still has to be produced as part of the final panel build, and the resulting binary must pass the host/build checks before device testing.
