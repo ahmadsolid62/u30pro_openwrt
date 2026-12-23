@@ -22,7 +22,7 @@ int main(void)
     assert(strncmp(out, "123!", 4) == 0);
 
     assert(sms_visual_line("سلام Ahmad 123!", out, sizeof out) > 0);
-    assert(strncmp(out, "123!", 4) == 0);
+    assert(strncmp(out, "Ahmad 123!", 10) == 0);
 
     assert(sms_visual_line("ABC سلام XYZ", out, sizeof out) > 0);
     assert(strncmp(out, "XYZ", 3) == 0);
