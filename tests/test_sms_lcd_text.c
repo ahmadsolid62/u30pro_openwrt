@@ -45,6 +45,22 @@ int main(void)
     assert(sms_visual_line("سلامَ", out, sizeof out) > 0);
     assert(strstr(out, "\xD9\x8E") != NULL);
 
+    /* Realistic mixed SMS content: preserve Latin/number runs and punctuation. */
+    assert(sms_visual_line("سلام، کد ورود 482913 است.", out, sizeof out) > 0);
+    assert(strstr(out, "482913") != NULL);
+    assert(sms_visual_line("لینک: https://example.com/a1?q=2", out, sizeof out) > 0);
+    assert(strstr(out, "https://example.com/a1?q=2") != NULL);
+    assert(sms_visual_line("تماس: +49 151 23456789", out, sizeof out) > 0);
+    assert(strstr(out, "+49 151 23456789") != NULL);
+    assert(sms_visual_line("(سلام) - test@example.com", out, sizeof out) > 0);
+    assert(strstr(out, "test@example.com") != NULL);
+
+    /* U+06DD and U+06DE are symbols, not combining marks. Keep them. */
+    assert(sms_visual_line("سلام\xD8\x9D", out, sizeof out) > 0);
+    assert(strstr(out, "\xD8\x9D") != NULL);
+    assert(sms_visual_line("سلام\xD8\x9E", out, sizeof out) > 0);
+    assert(strstr(out, "\xD8\x9E") != NULL);
+
     {
         const char malformed2[] = { (char)0xD8, 0 };
         const char malformed3[] = { (char)0xE2, (char)0x82, 0 };
