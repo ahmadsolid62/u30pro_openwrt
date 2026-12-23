@@ -39,7 +39,7 @@ jobs:
       - name: Generate the extended bitmap font table
         working-directory: devices/u30pro/native/tools
         run: |
-          python gen_ui_font.py --font ../../../.cache/fonts/NotoSansSC-VF.ttf --arabic-font ../../../.cache/fonts/NotoSansArabic-VF.ttf --out ../../../generated/u30pro-font.h
+          python gen_ui_font.py --font ../../../../.cache/fonts/NotoSansSC-VF.ttf --arabic-font ../../../.cache/fonts/NotoSansArabic-VF.ttf --out ../../../../generated/u30pro-font.h
       - name: Compile and run SMS-only shaping and bidi regression tests
         run: |
           cc -std=c11 -Wall -Wextra -Werror -I. tests/test_sms_lcd_text.c -o /tmp/test-sms-lcd-text
