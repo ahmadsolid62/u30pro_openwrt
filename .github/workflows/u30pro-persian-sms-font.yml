@@ -1,8 +1,16 @@
-name: U30 Pro Persian SMS font generation
+name: U30 Pro Persian SMS font and host checks
 
 on:
   push:
     branches: [fix/u30pro-persian-sms-display]
+    paths:
+      - "devices/u30pro/native/tools/gen_ui_font.py"
+      - "devices/u30pro/native/tools/build_ui.py"
+      - "devices/u30pro/native/tools/ui/sms_text.h"
+      - "devices/u30pro/native/tools/ui/pages.h"
+      - "tests/test_sms_lcd_text.c"
+      - ".github/workflows/u30pro-persian-sms-font.yml"
+  pull_request:
     paths:
       - "devices/u30pro/native/tools/gen_ui_font.py"
       - "devices/u30pro/native/tools/build_ui.py"
@@ -16,15 +24,16 @@ permissions:
   contents: read
 
 jobs:
-  generate:
+  font-and-host:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install font generator dependency
-        run: python -m pip install --disable-pip-version-check Pillow==11.3.0
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl
+          python -m pip install --disable-pip-version-check Pillow==11.3.0
       - name: Fetch pinned OFL fonts
         shell: bash
         run: |
@@ -42,35 +51,34 @@ jobs:
           python gen_ui_font.py --font ../../../../.cache/fonts/NotoSansSC-VF.ttf --arabic-font ../../../../.cache/fonts/NotoSansArabic-VF.ttf --out ../../../../generated/u30pro-font.h
       - name: Compile and run SMS-only shaping and bidi regression tests
         run: |
-          cc -std=c11 -Wall -Wextra -Werror -I. tests/test_sms_lcd_text.c -o /tmp/test-sms-lcd-text
-          /tmp/test-sms-lcd-text
-      - name: Verify generated Arabic presentation-form glyphs
+          cc -std=c11 -Wall -Wextra -Werror -I. tests/test_sms_lcd_text.c -o generated/test-sms-lcd-text
+          generated/test-sms-lcd-text
+      - name: Compile the complete native LCD UI on the host
+        run: |
+          mkdir -p generated
+          gcc -DUI_HOST '-DUI_RUN="/tmp/u30ui-run"' '-DUI_PLUGIN_DIR="devices/u30pro/native/tests/ui/plugins"' -O2 -Wall -Wextra -Werror -o generated/u30pro-ui-host devices/u30pro/native/tools/u30pro_ui.c -lm
+      - name: Verify generated Arabic/Persian glyph coverage
         run: |
           python - <<'PY'
           from pathlib import Path
-          import re
           p = Path("generated/u30pro-font.h")
           s = p.read_text(encoding="utf-8")
           cps = {int(line.split(",")[0][3:], 16) for line in s.splitlines() if line.startswith("{0x")}
           required = {0x0627, 0x0628, 0x0644, 0x0645, 0x067E, 0x0686, 0x0698, 0x06A9, 0x06AF, 0x06CC,
                       0xFE8D, 0xFE8E, 0xFE91, 0xFE92, 0xFB56, 0xFB57, 0xFB58, 0xFB59,
-                      0xFB7A, 0xFB7B, 0xFB7C, 0xFB7D, 0xFB8A, 0xFB8B, 0xFB8C, 0xFB8D,
-                      0xFB8E, 0xFB8F, 0xFB90, 0xFB91, 0xFBFC, 0xFBFD, 0xFBFE, 0xFBFF}
+                      0xFB7A, 0xFB7B, 0xFB7C, 0xFB7D, 0xFB8A, 0xFB8B, 0xFB8E, 0xFB8F,
+                      0xFB90, 0xFB91, 0xFB92, 0xFB93, 0xFB94, 0xFB95, 0xFBFC, 0xFBFD, 0xFBFE, 0xFBFF}
           missing = sorted(required - cps)
           if missing:
               raise SystemExit("missing required Arabic/Persian glyphs: " + ", ".join(hex(x) for x in missing))
-          print(f"verified {len(required)} required Arabic/Persian presentation-form glyphs")
+          print(f"verified {len(required)} required Arabic/Persian glyphs")
           PY
-      - name: Build the actual AArch64 native panel with Persian SMS font
-        run: |
-          python devices/u30pro/native/tools/build_ui.py generated/native-panel --font .cache/fonts/NotoSansSC-VF.ttf --arabic-font .cache/fonts/NotoSansArabic-VF.ttf
       - uses: actions/upload-artifact@v4
         with:
-          name: u30pro-persian-sms-font
+          name: u30pro-persian-sms-host-validation
           path: |
             generated/u30pro-font.h
             generated/font-sources.sha256
-            generated/native-panel/u30pro-panel
-            generated/native-panel/manifest.json
-            generated/native-panel/compile.log
+            generated/test-sms-lcd-text
+            generated/u30pro-ui-host
           if-no-files-found: error
