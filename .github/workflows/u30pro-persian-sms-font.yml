@@ -5,6 +5,9 @@ on:
     branches: [fix/u30pro-persian-sms-display]
     paths:
       - "devices/u30pro/native/tools/gen_ui_font.py"
+      - "devices/u30pro/native/tools/ui/sms_text.h"
+      - "devices/u30pro/native/tools/ui/pages.h"
+      - "tests/test_sms_lcd_text.c"
       - ".github/workflows/u30pro-persian-sms-font.yml"
   workflow_dispatch:
 
@@ -36,6 +39,10 @@ jobs:
         working-directory: devices/u30pro/native/tools
         run: |
           python gen_ui_font.py --font ../../../.cache/fonts/NotoSansSC-VF.ttf --arabic-font ../../../.cache/fonts/NotoSansArabic-VF.ttf --out ../../../generated/u30pro-font.h
+      - name: Compile and run SMS-only shaping and bidi regression tests
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -I. tests/test_sms_lcd_text.c -o /tmp/test-sms-lcd-text
+          /tmp/test-sms-lcd-text
       - name: Verify generated Arabic presentation-form glyphs
         run: |
           python - <<'PY'
