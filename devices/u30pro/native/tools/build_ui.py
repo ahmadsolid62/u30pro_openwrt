@@ -5,7 +5,7 @@ usage: build_ui.py <new-out-dir> [--font NotoSansSC-VF.ttf] [--arabic-font NotoS
 
 The binary keeps the old program's name and command line (probe | test | run) so the existing service, packager and
 control-center code pick it up unchanged; pass the output directory's u30pro-panel to package_native_control_root.py
-with --panel-binary.  Regenerate tools/ui/font.h with tools/gen_ui_font.py after changing any UI text."""
+with --panel-binary.  Pass --font and --arabic-font to regenerate the bitmap font with Arabic/Persian SMS glyphs."""
 import argparse
 import hashlib
 import json
