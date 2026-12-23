@@ -1467,8 +1467,9 @@ static void ov_sms(Cv *c)
 		if (len > (int)sizeof line - 1) len = (int)sizeof line - 1;
 		memcpy(line, s->text + sms_line_start[first + i], (size_t)len);
 		line[len] = 0;
+		int rtl = sms_line_has_rtl(line);
 		sms_visual_line(line, visual, sizeof visual);
-		int tw = gx_text_w(FN16, visual), x = 200 - tw;
+		int tw = gx_text_w(FN16, visual), x = rtl ? 200 - tw : 40;
 		if (x < 40) x = 40;
 		TXT(c, FN16, x, 86 + i * 24, visual, C_TXT);
 	}
