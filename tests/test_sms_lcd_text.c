@@ -25,7 +25,7 @@ int main(void)
     assert(!sms_line_has_rtl("،؛؟"));
     assert(sms_line_has_rtl("سلام،"));
     assert(sms_visual_line("مرحبا، أحمد", out, sizeof out) > 0);
-    assert(strstr(out, "\\xD8\\x8C") != NULL);
+    assert(strstr(out, "\xD8\x8C") != NULL);
 
     assert(sms_visual_line("سلام Ahmad 123!", out, sizeof out) > 0);
     assert(strncmp(out, "Ahmad 123!", 10) == 0);
