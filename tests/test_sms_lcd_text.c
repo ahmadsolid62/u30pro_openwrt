@@ -18,6 +18,12 @@ int main(void)
     assert(strncmp(out, "Ahmad 123", 9) == 0);
     assert(sms_line_has_rtl("سلام Ahmad 123"));
 
+    assert(sms_visual_line("سلام 123!", out, sizeof out) > 0);
+    assert(strncmp(out, "123!", 4) == 0);
+
+    assert(sms_visual_line("سلام Ahmad 123!", out, sizeof out) > 0);
+    assert(strncmp(out, "123!", 4) == 0);
+
     assert(sms_visual_line("ABC سلام XYZ", out, sizeof out) > 0);
     assert(strncmp(out, "XYZ", 3) == 0);
     assert(strstr(out, "ABC") != NULL);
