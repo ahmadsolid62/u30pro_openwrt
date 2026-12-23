@@ -5,6 +5,7 @@ on:
     branches: [fix/u30pro-persian-sms-display]
     paths:
       - "devices/u30pro/native/tools/gen_ui_font.py"
+      - "devices/u30pro/native/tools/build_ui.py"
       - "devices/u30pro/native/tools/ui/sms_text.h"
       - "devices/u30pro/native/tools/ui/pages.h"
       - "tests/test_sms_lcd_text.c"
