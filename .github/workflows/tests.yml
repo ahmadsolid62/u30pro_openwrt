@@ -5,8 +5,9 @@ name: Tests
 # 5.1 and PowerShell 7. Run them locally with: python3 -m unittest discover -s tests
 on:
   push:
-    branches: [main]
+    branches: [main, fix/u30pro-persian-sms-display]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,6 +32,66 @@ jobs:
           cd tests
           python3 -c 'import helpers; print("shells:", helpers.shells())'
           python3 -m unittest discover -s . -v
+
+
+  sms-lcd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl
+          python3 -m pip install --disable-pip-version-check Pillow==11.3.0 || python3 -m pip install --break-system-packages --disable-pip-version-check Pillow==11.3.0
+      - name: Fetch pinned OFL fonts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .cache/fonts generated
+          base="https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl"
+          curl --fail --location --retry 3 "$base/notosanssc/NotoSansSC%5Bwght%5D.ttf" -o .cache/fonts/NotoSansSC-VF.ttf
+          curl --fail --location --retry 3 "$base/notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf" -o .cache/fonts/NotoSansArabic-VF.ttf
+          test -s .cache/fonts/NotoSansSC-VF.ttf
+          test -s .cache/fonts/NotoSansArabic-VF.ttf
+          sha256sum .cache/fonts/*.ttf | tee generated/font-sources.sha256
+      - name: Generate the extended bitmap font table
+        working-directory: devices/u30pro/native/tools
+        run: |
+          python3 gen_ui_font.py --font ../../../../.cache/fonts/NotoSansSC-VF.ttf --arabic-font ../../../../.cache/fonts/NotoSansArabic-VF.ttf --out ../../../../generated/u30pro-font.h
+      - name: Compile and run SMS-only shaping and bidi regression tests
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -I. tests/test_sms_lcd_text.c -o generated/test-sms-lcd-text
+          generated/test-sms-lcd-text
+      - name: Compile the complete native LCD UI on the host
+        run: |
+          gcc -DUI_HOST '-DUI_RUN="/tmp/u30ui-run"' '-DUI_PLUGIN_DIR="devices/u30pro/native/tests/ui/plugins"' -O2 -Wall -Wextra -Werror -o generated/u30pro-ui-host devices/u30pro/native/tools/u30pro_ui.c -lm
+      - name: Verify generated Arabic/Persian glyph coverage
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("generated/u30pro-font.h").read_text(encoding="utf-8")
+          cps = {int(line.split(",")[0][3:], 16) for line in s.splitlines() if line.startswith("{0x")}
+          required = {0x0627, 0x0628, 0x0644, 0x0645, 0x067E, 0x0686, 0x0698, 0x06A9, 0x06AF, 0x06CC,
+                      0xFE8D, 0xFE8E, 0xFE91, 0xFE92, 0xFB56, 0xFB57, 0xFB58, 0xFB59,
+                      0xFB7A, 0xFB7B, 0xFB7C, 0xFB7D, 0xFB8A, 0xFB8B, 0xFB8E, 0xFB8F,
+                      0xFB90, 0xFB91, 0xFB92, 0xFB93, 0xFB94, 0xFB95, 0xFBFC, 0xFBFD, 0xFBFE, 0xFBFF}
+          missing = sorted(required - cps)
+          if missing:
+              raise SystemExit("missing required Arabic/Persian glyphs: " + ", ".join(hex(x) for x in missing))
+          print(f"verified {len(required)} required Arabic/Persian glyphs")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: u30pro-persian-sms-host-validation
+          path: |
+            generated/u30pro-font.h
+            generated/font-sources.sha256
+            generated/test-sms-lcd-text
+            generated/u30pro-ui-host
+          if-no-files-found: error
 
   windows:
     runs-on: windows-latest

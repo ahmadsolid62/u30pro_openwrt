@@ -3,6 +3,7 @@
 #ifndef U30PRO_UI_PAGES_H
 #define U30PRO_UI_PAGES_H
 #include "common.h"
+#include "sms_text.h"
 #include "qr.h"
 #include "plugins.h"
 #include "high_rail_icon.h"
@@ -1412,7 +1413,7 @@ static int wrap_text(const UiFont *f, const char *s, int maxw)
 
 		if (step <= 0) break;
 		const UiGlyph *g = gx_glyph(f, cp);
-		int gw = g ? g->adv : 8;
+		int gw = (cp == 0x200C || sms_mark(cp)) ? 0 : (g ? g->adv : 8);
 
 		if (cp == '\n') {
 			sms_line_start[n] = start; sms_line_len[n] = i - start; n++;
@@ -1438,6 +1439,52 @@ static int wrap_text(const UiFont *f, const char *s, int maxw)
 	return n;
 }
 
+/* SMS-only text metrics and drawing keep Arabic combining marks over their base glyph.
+ * The global renderer remains unchanged for every other screen.
+ */
+static int sms_text_width(const UiFont *f, const char *s)
+{
+    int w = 0;
+    uint32_t cp;
+    for (int n; (n = gx_utf8(s, &cp)) > 0; s += n) {
+        if (sms_mark(cp)) continue;
+        const UiGlyph *g = gx_glyph(f, cp);
+        if (g) w += g->adv;
+    }
+    return w;
+}
+
+static int sms_text_draw(Cv *c, const UiFont *f, int x, int base, const char *s, uint32_t col)
+{
+    int x0 = x, anchor = x;
+    int sh = gx_shadow && ((col >> 16 & 255) * 299 + (col >> 8 & 255) * 587 +
+                           (col & 255) * 114) / 1000 > 128 ? gx_shadow : 0;
+    uint32_t cp;
+    for (int n; (n = gx_utf8(s, &cp)) > 0; s += n) {
+        int mark = sms_mark(cp);
+        const UiGlyph *g = gx_glyph(f, cp);
+        if (!g) continue;
+        if (!mark) anchor = x;
+        int gx = mark ? anchor : x;
+        const uint8_t *bits = ui_font_bits + g->off;
+        for (int j = 0; sh && j < g->h; ++j)
+            for (int i = 0; i < g->w; ++i) {
+                unsigned idx = (unsigned)(j * g->w + i);
+                unsigned v = (idx & 1) ? (bits[idx >> 1] & 15u) : (bits[idx >> 1] >> 4);
+                if (v) gx_put(c, gx + g->bx + i, base + g->by + j + 1, 0,
+                             (int)(v * 17u * (unsigned)sh / 255u));
+            }
+        for (int j = 0; j < g->h; ++j)
+            for (int i = 0; i < g->w; ++i) {
+                unsigned idx = (unsigned)(j * g->w + i);
+                unsigned v = (idx & 1) ? (bits[idx >> 1] & 15u) : (bits[idx >> 1] >> 4);
+                if (v) gx_put(c, gx + g->bx + i, base + g->by + j, col, (int)(v * 17u));
+            }
+        if (!mark) x += g->adv;
+    }
+    return x - x0;
+}
+
 static void ov_sms(Cv *c)
 {
 	/* The list can reorder when a new message arrives. Keep the opened ID,
@@ -1448,7 +1495,7 @@ static void ov_sms(Cv *c)
 			if (!strcmp(sms_detail.id, D.sms[i].id)) { sms_detail = D.sms[i]; break; }
     UI_VERBATIM(
 	const Sms *s = &sms_detail;
-	char fit[96], line[128];
+	char fit[96], line[128], visual[128];
 
 	scrim(c, 255);
 	gx_fit(FN16, s->addr, 90, fit, sizeof fit);
@@ -1466,7 +1513,11 @@ static void ov_sms(Cv *c)
 		if (len > (int)sizeof line - 1) len = (int)sizeof line - 1;
 		memcpy(line, s->text + sms_line_start[first + i], (size_t)len);
 		line[len] = 0;
-		TXT(c, FN16, 40, 86 + i * 24, line, C_TXT);
+		int rtl = sms_line_has_rtl(line);
+		sms_visual_line(line, visual, sizeof visual);
+		int tw = sms_text_width(FN16, visual), x = rtl ? 200 - tw : 40;
+		if (x < 40) x = 40;
+		sms_text_draw(c, FN16, x, 86 + i * 24, visual, C_TXT);
 	}
 	if (sms_lines_n > vis) {
 		float th = 112.f * (float)vis / (float)sms_lines_n, y = 70.f + (112.f - th) * (float)first / (float)(sms_lines_n - vis);

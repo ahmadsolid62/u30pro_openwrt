@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Build the on-device screen UI (tools/u30pro_ui.c + tools/ui/*.h) as the aarch64-musl binary u30pro-panel, linked against the image's
 libubus, libubox and libuci (the ubus object u30pro.panel, the settings in UCI: tools/ui/bus.h; tools/ubus_sysroot.py).
-usage: build_ui.py <new-out-dir>
+usage: build_ui.py <new-out-dir> [--font NotoSansSC-VF.ttf] [--arabic-font NotoSansArabic-VF.ttf]
 
 The binary keeps the old program's name and command line (probe | test | run) so the existing service, packager and
 control-center code pick it up unchanged; pass the output directory's u30pro-panel to package_native_control_root.py
-with --panel-binary.  Regenerate tools/ui/font.h with tools/gen_ui_font.py after changing any UI text."""
+with --panel-binary.  Pass --font and --arabic-font to regenerate the bitmap font with Arabic/Persian SMS glyphs."""
+import argparse
 import hashlib
 import json
 import subprocess
@@ -20,11 +21,23 @@ SRC = REPO / 'tools' / 'u30pro_ui.c'
 
 
 def main():
-    if len(sys.argv) != 2:
-        raise SystemExit(__doc__)
-    out = Path(sys.argv[1]).resolve()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('out_dir', type=Path)
+    parser.add_argument('--font', type=Path, help='Noto Sans SC variable font used for the existing UI glyphs')
+    parser.add_argument('--arabic-font', type=Path, help='Noto Sans Arabic variable font for SMS Arabic/Persian glyphs')
+    args = parser.parse_args()
+    out = args.out_dir.resolve()
     if out.exists():
         raise SystemExit(f'output already exists; choose a new directory: {out}')
+    if args.arabic_font or args.font:
+        generator = REPO / 'tools' / 'gen_ui_font.py'
+        font_out = REPO / 'tools' / 'ui' / 'font.h'
+        cmd_font = [sys.executable, str(generator), '--out', str(font_out)]
+        if args.font:
+            cmd_font += ['--font', str(args.font)]
+        if args.arabic_font:
+            cmd_font += ['--arabic-font', str(args.arabic_font)]
+        subprocess.run(cmd_font, check=True)
     zig = cached_zig()
     if not (SYSROOT / 'lib' / 'libubus.so').is_file():
         subprocess.run([sys.executable, str(REPO / 'tools' / 'ubus_sysroot.py'), str(SYSROOT)], check=True)
