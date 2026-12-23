@@ -5,8 +5,9 @@ name: Tests
 # 5.1 and PowerShell 7. Run them locally with: python3 -m unittest discover -s tests
 on:
   push:
-    branches: [main]
+    branches: [main, fix/u30pro-persian-sms-display]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
