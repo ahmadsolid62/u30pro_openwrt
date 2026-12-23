@@ -1,0 +1,39 @@
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "devices/u30pro/native/tools/ui/sms_text.h"
+
+int main(void)
+{
+    char out[256];
+
+    assert(sms_visual_line("سلام", out, sizeof out) > 0);
+    assert(strcmp(out, u8"\uFEE1\uFE8E\uFEE0\uFEB3") == 0);
+
+    assert(sms_visual_line("Hello Ahmad 123!", out, sizeof out) > 0);
+    assert(strcmp(out, "Hello Ahmad 123!") == 0);
+    assert(!sms_line_has_rtl("Hello Ahmad 123!"));
+
+    assert(sms_visual_line("سلام Ahmad 123", out, sizeof out) > 0);
+    assert(strncmp(out, "Ahmad 123", 9) == 0);
+    assert(sms_line_has_rtl("سلام Ahmad 123"));
+
+    assert(sms_visual_line("پ چ ژ گ ک ی", out, sizeof out) > 0);
+    assert(strchr(out, '?') == NULL);
+    assert(strstr(out, "\xE2\x80\x8C") == NULL);
+
+    assert(sms_visual_line("می\u200Cروم", out, sizeof out) > 0);
+    assert(strstr(out, "\xE2\x80\x8C") == NULL);
+
+    assert(sms_visual_line("سلامَ", out, sizeof out) > 0);
+    assert(strstr(out, "\xD9\x8E") != NULL);
+
+    {
+        const char malformed[] = { (char)0xD8, 0 };
+        assert(sms_visual_line(malformed, out, sizeof out) > 0);
+        assert(strcmp(out, "?") == 0);
+    }
+    assert(sms_visual_line("سلام", out, 2) == 0);
+    puts("SMS LCD shaping/bidi tests passed");
+    return 0;
+}
