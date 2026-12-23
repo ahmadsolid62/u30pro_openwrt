@@ -210,7 +210,10 @@ static int sms_visual_line(const char *src, char *dst, size_t cap)
         int left = -1, right = -1;
         for (size_t j = i; j > 0;) { --j; if (v[j].level) { left = v[j].level; break; } }
         for (size_t j = i + 1; j < n; ++j) if (v[j].level) { right = v[j].level; break; }
-        v[i].level = (left > 0 && left == right) ? (unsigned char)left : 1;
+        if (left > 0 && left == right) v[i].level = (unsigned char)left;
+        else if (left == 2 && right < 0) v[i].level = 2;
+        else if (right == 2 && left < 0) v[i].level = 2;
+        else v[i].level = 1;
     }
     /* UAX #9 L2 for the levels used above: reverse level-2 runs, then paragraph. */
     for (size_t i = 0; i < n;) {
