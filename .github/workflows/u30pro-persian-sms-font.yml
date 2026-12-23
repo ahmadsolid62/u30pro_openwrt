@@ -61,10 +61,16 @@ jobs:
               raise SystemExit("missing required Arabic/Persian glyphs: " + ", ".join(hex(x) for x in missing))
           print(f"verified {len(required)} required Arabic/Persian presentation-form glyphs")
           PY
+      - name: Build the actual AArch64 native panel with Persian SMS font
+        run: |
+          python devices/u30pro/native/tools/build_ui.py generated/native-panel --font .cache/fonts/NotoSansSC-VF.ttf --arabic-font .cache/fonts/NotoSansArabic-VF.ttf
       - uses: actions/upload-artifact@v4
         with:
           name: u30pro-persian-sms-font
           path: |
             generated/u30pro-font.h
             generated/font-sources.sha256
+            generated/native-panel/u30pro-panel
+            generated/native-panel/manifest.json
+            generated/native-panel/compile.log
           if-no-files-found: error
