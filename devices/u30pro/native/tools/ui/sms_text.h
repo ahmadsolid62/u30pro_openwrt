@@ -99,7 +99,11 @@ static int sms_mark(uint32_t cp)
            (cp >= 0x06D6 && cp <= 0x06ED);
 }
 
-static int sms_rtl_letter(uint32_t cp) { return sms_form(cp) != NULL; }
+static int sms_rtl_letter(uint32_t cp)
+{
+    return sms_form(cp) != NULL || (cp >= 0xFB50 && cp <= 0xFDFF) ||
+           (cp >= 0xFE70 && cp <= 0xFEFF);
+}
 static int sms_line_has_rtl(const char *src)
 {
     const unsigned char *p = (const unsigned char *)src;
