@@ -61,6 +61,21 @@ def ui_chars():
     return chars
 
 
+def set_weight(font, weight):
+    """Set the variable-font weight axis while preserving every other axis default."""
+    try:
+        axes = font.get_variation_axes()
+        values = [axis['default'] for axis in axes]
+        for i, axis in enumerate(axes):
+            name = axis.get('name', b'')
+            if (name.decode('ascii', 'ignore') if isinstance(name, bytes) else str(name)).lower() == 'weight':
+                values[i] = weight
+                break
+        font.set_variation_by_axes(values)
+    except Exception as exc:  # static fonts or Pillow builds without variation support
+        print('no variation axes:', exc, file=sys.stderr)
+
+
 def render(font, ch):
     l, t, r, b = font.getbbox(ch, anchor='ls')
     w, h = max(r - l, 0), max(b - t, 0)
@@ -102,15 +117,9 @@ def main():
         font = ImageFont.truetype(str(args.font), size, layout_engine=ImageFont.Layout.BASIC)
         arabic_font = (ImageFont.truetype(str(args.arabic_font), size, layout_engine=ImageFont.Layout.BASIC)
                        if args.arabic_font and kind == 'body' else font)
-        try:
-            font.set_variation_by_axes([weight])
-        except Exception as exc:  # static font: weight fixed
-            print('no variation axes:', exc, file=sys.stderr)
+        set_weight(font, weight)
         if arabic_font is not font:
-            try:
-                arabic_font.set_variation_by_axes([weight])
-            except Exception as exc:  # static font: weight fixed
-                print('no Arabic variation axes:', exc, file=sys.stderr)
+            set_weight(arabic_font, weight)
         if kind == 'digits':
             chars = list(DIGITS)
         elif kind == 'body':
