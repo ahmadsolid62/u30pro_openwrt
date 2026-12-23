@@ -30,7 +30,7 @@ The source SMS remains UTF-8 and is never rewritten. Any shaping, bidi reorderin
 
 ## Regression matrix
 
-The host UI simulator and generated font must be checked with these cases before any device installation:
+The SMS text helper and generated font must be checked with these cases before any device installation:
 
 - Persian: `سلام دنیا`
 - Persian-specific letters: `پ چ ژ گ ک ی`
