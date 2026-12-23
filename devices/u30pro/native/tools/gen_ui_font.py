@@ -101,7 +101,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--font', type=Path, default=DEFAULT_FONT)
     ap.add_argument('--arabic-font', type=Path, default=None,
-                    help='Noto Sans Arabic font used only for pre-shaped Arabic presentation-form glyphs')
+                    help='Noto Sans Arabic font for base Arabic glyphs, marks, and presentation forms')
     ap.add_argument('--out', type=Path, default=ROOT / 'ui' / 'font.h')
     args = ap.parse_args()
     if not args.font.exists():
