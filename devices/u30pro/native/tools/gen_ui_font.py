@@ -48,6 +48,11 @@ def is_arabic_presentation(cp):
     return 0xFB50 <= cp <= 0xFDFF or 0xFE70 <= cp <= 0xFEFF
 
 
+def is_arabic_codepoint(cp):
+    return (0x0600 <= cp <= 0x06FF or 0x0750 <= cp <= 0x077F or
+            0x08A0 <= cp <= 0x08FF or is_arabic_presentation(cp))
+
+
 def ui_chars():
     chars = set()
     for name in ('u30pro_ui.c',):
@@ -111,6 +116,11 @@ def main():
     # the SMS-only renderer before these glyphs are drawn.
     arabic_forms = [chr(cp) for cp in range(0xFB50, 0xFEFF + 1)
                     if is_arabic_presentation(cp)]
+    # Base Arabic/Persian letters are needed by SMS wrapping before contextual
+    # forms are selected; combining marks are included for cluster preservation.
+    arabic_base = ([chr(cp) for cp in range(0x0600, 0x0700)] +
+                   [chr(cp) for cp in range(0x0750, 0x0780)] +
+                   [chr(cp) for cp in range(0x08A0, 0x0900)]) if args.arabic_font else []
     blob = bytearray()
     tables = []
     for name, size, weight, kind in FONTS:
@@ -123,13 +133,13 @@ def main():
         if kind == 'digits':
             chars = list(DIGITS)
         elif kind == 'body':
-            chars = ascii_set + extra + list(PUNCT) + gb2312_level1() + arabic_forms
+            chars = ascii_set + extra + list(PUNCT) + gb2312_level1() + arabic_base + arabic_forms
         else:
             chars = ascii_set + extra
         seen = sorted(set(chars), key=ord)
         rows = []
         for ch in seen:
-            glyph_font = arabic_font if is_arabic_presentation(ord(ch)) else font
+            glyph_font = arabic_font if is_arabic_codepoint(ord(ch)) and arabic_font is not font else font
             g = render(glyph_font, ch)
             if ch != ' ' and not g['w'] and ord(ch) > 0x20:
                 continue
