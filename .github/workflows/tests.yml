@@ -44,7 +44,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential curl
-          python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+          python3 -m pip install --disable-pip-version-check Pillow==11.3.0 || python3 -m pip install --break-system-packages --disable-pip-version-check Pillow==11.3.0
       - name: Fetch pinned OFL fonts
         shell: bash
         run: |
