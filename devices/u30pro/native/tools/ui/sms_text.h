@@ -97,7 +97,10 @@ static unsigned sms_join_type(uint32_t cp)
 static int sms_mark(uint32_t cp)
 {
     return (cp >= 0x064B && cp <= 0x065F) || cp == 0x0670 ||
-           (cp >= 0x06D6 && cp <= 0x06ED);
+           (cp >= 0x06D6 && cp <= 0x06DC) ||
+           (cp >= 0x06DF && cp <= 0x06E4) ||
+           (cp >= 0x06E7 && cp <= 0x06E8) ||
+           (cp >= 0x06EA && cp <= 0x06ED);
 }
 
 static int sms_rtl_letter(uint32_t cp)
