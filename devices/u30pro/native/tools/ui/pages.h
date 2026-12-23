@@ -3,6 +3,7 @@
 #ifndef U30PRO_UI_PAGES_H
 #define U30PRO_UI_PAGES_H
 #include "common.h"
+#include "sms_text.h"
 #include "qr.h"
 #include "plugins.h"
 #include "high_rail_icon.h"
@@ -1412,7 +1413,7 @@ static int wrap_text(const UiFont *f, const char *s, int maxw)
 
 		if (step <= 0) break;
 		const UiGlyph *g = gx_glyph(f, cp);
-		int gw = g ? g->adv : 8;
+		int gw = (cp == 0x200C || sms_mark(cp)) ? 0 : (g ? g->adv : 8);
 
 		if (cp == '\n') {
 			sms_line_start[n] = start; sms_line_len[n] = i - start; n++;
@@ -1448,7 +1449,7 @@ static void ov_sms(Cv *c)
 			if (!strcmp(sms_detail.id, D.sms[i].id)) { sms_detail = D.sms[i]; break; }
     UI_VERBATIM(
 	const Sms *s = &sms_detail;
-	char fit[96], line[128];
+	char fit[96], line[128], visual[128];
 
 	scrim(c, 255);
 	gx_fit(FN16, s->addr, 90, fit, sizeof fit);
@@ -1466,7 +1467,10 @@ static void ov_sms(Cv *c)
 		if (len > (int)sizeof line - 1) len = (int)sizeof line - 1;
 		memcpy(line, s->text + sms_line_start[first + i], (size_t)len);
 		line[len] = 0;
-		TXT(c, FN16, 40, 86 + i * 24, line, C_TXT);
+		sms_visual_line(line, visual, sizeof visual);
+		int tw = gx_text_w(FN16, visual), x = 200 - tw;
+		if (x < 40) x = 40;
+		TXT(c, FN16, x, 86 + i * 24, visual, C_TXT);
 	}
 	if (sms_lines_n > vis) {
 		float th = 112.f * (float)vis / (float)sms_lines_n, y = 70.f + (112.f - th) * (float)first / (float)(sms_lines_n - vis);
