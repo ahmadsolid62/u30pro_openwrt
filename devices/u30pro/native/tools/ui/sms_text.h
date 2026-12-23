@@ -105,7 +105,11 @@ static int sms_rtl_letter(uint32_t cp)
     if ((cp >= 0x0660 && cp <= 0x0669) || (cp >= 0x06F0 && cp <= 0x06F9) ||
         (cp >= 0x064B && cp <= 0x065F) || cp == 0x0670 ||
         (cp >= 0x06D6 && cp <= 0x06ED)) return 0;
-    return sms_form(cp) != NULL || (cp >= 0x0600 && cp <= 0x08FF) ||
+    /* Do not classify Arabic punctuation (comma, semicolon, question mark,
+     * decimal/group separators, etc.) as strong RTL letters. They are
+     * neutrals and must resolve from their surrounding text runs.
+     */
+    return sms_form(cp) != NULL || cp == 0x0640 ||
            (cp >= 0xFB50 && cp <= 0xFDFF) || (cp >= 0xFE70 && cp <= 0xFEFF);
 }
 static int sms_line_has_rtl(const char *src)
