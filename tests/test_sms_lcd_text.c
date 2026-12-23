@@ -40,9 +40,15 @@ int main(void)
     assert(strstr(out, "\xD9\x8E") != NULL);
 
     {
-        const char malformed[] = { (char)0xD8, 0 };
-        assert(sms_visual_line(malformed, out, sizeof out) > 0);
+        const char malformed2[] = { (char)0xD8, 0 };
+        const char malformed3[] = { (char)0xE2, (char)0x82, 0 };
+        const char malformed4[] = { (char)0xF0, (char)0x9F, (char)0x92, 0 };
+        assert(sms_visual_line(malformed2, out, sizeof out) > 0);
         assert(strcmp(out, "?") == 0);
+        assert(sms_visual_line(malformed3, out, sizeof out) > 0);
+        assert(strcmp(out, "??") == 0);
+        assert(sms_visual_line(malformed4, out, sizeof out) > 0);
+        assert(strcmp(out, "???") == 0);
     }
     assert(sms_visual_line("سلام", out, 2) == 0);
     puts("SMS LCD shaping/bidi tests passed");
