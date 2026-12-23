@@ -100,6 +100,16 @@ static int sms_mark(uint32_t cp)
 }
 
 static int sms_rtl_letter(uint32_t cp) { return sms_form(cp) != NULL; }
+static int sms_line_has_rtl(const char *src)
+{
+    const unsigned char *p = (const unsigned char *)src;
+    uint32_t cp;
+    while (*p) {
+        if (!sms_utf8_next(&p, &cp)) break;
+        if (sms_rtl_letter(cp)) return 1;
+    }
+    return 0;
+}
 static int sms_ltr(uint32_t cp)
 {
     return (cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z') ||
